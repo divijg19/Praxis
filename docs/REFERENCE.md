@@ -98,6 +98,7 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 | `praxis next` | Next challenge ID; empty if all complete | 0 | TestStartAndComplete |
 | `praxis stats [id]` | Per-challenge or summary; `--json` for full state | 0 / 1 | TestStartAndComplete |
 | `praxis report [--json]` | Private, read-only descriptive summary derived from verified runs | 0 / 1 | TestReportEmpty, TestReportDescriptiveAndReadOnly |
+| `praxis round <seed> [--count N] [--json]` | Deterministic seeded mix of existing challenge IDs; no state | 0 / 1 | TestRoundIDs, TestRoundDeterministicAndValid, TestRoundUsageAndBounds |
 | `praxis reset [--yes]` | Erase all progress; interactive (type `RESET`), or `--yes` for automation | 0 / 1 | TestReset |
 
 ### Internal (Frontend Transport API)
@@ -179,6 +180,26 @@ sorted by the JSON encoder. Corrupt progress follows the normal recovery path.
 
 Enforced by: `TestReportEmpty`, `TestReportDescriptiveAndReadOnly`,
 `TestReportCorruptProgress`.
+
+### `praxis round`
+
+Returns a **deterministic, seeded mix** of existing challenge IDs, one per
+line in curriculum-independent order. A round is a view over the catalog: it
+reads no progress, writes no state, uses no `Event.Seed`, changes no marks or
+progression, and is never a fourth mode or a session object.
+
+- `<seed>` is a non-empty string up to 128 bytes. For a given catalog version,
+  the same seed always yields the same ordering on any platform and Go version;
+  adding challenges to the catalog can change a seeded prefix.
+- `--count N` selects the first `N` IDs (default 5, maximum catalog size).
+- `--json` emits `id`, `name`, `layer`, and `tier` only — never content,
+  result, target, trace, hint text, or marks.
+- Every emitted ID is a registered challenge; output is ungated and available
+  regardless of progress. Unlike `report`, `round` never reads `progress.json`:
+  it works with corrupt or missing progress and creates no recovery backup.
+
+Enforced by: `TestRoundIDs`, `TestRoundDeterministicAndValid`,
+`TestRoundUsageAndBounds`, `TestRoundIgnoresCorruptProgress`.
 
 ### `praxis next`
 
@@ -371,8 +392,9 @@ Derived from `Completions`:
   inert, reveal persists the level, and `praxis start` clears it on retry.
 - Starts are effort only and never become completions.
 - Events are local, capped, and compacted without dropping aggregates.
-- `Event.Seed` is **reserved for future rounds**; the current CLI never reads
-  or writes it, so it must not be treated as part of the v0.4.x contract.
+- `Event.Seed` is **reserved and unused**. Rounds are deterministic views over
+  the catalog (`praxis round <seed>`) and never write a seed to an event or to
+  progress, so `Seed` is not part of the v0.4.x contract.
 
 ### Practice Guidance
 

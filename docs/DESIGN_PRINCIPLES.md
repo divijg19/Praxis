@@ -119,3 +119,15 @@ runs — never an aggregate score, percentage, rank, comparison, or reward. Ever
 displayed number comes from `progress.json` events and aggregates, so a report
 cannot fabricate success or imply false precision. Reports never gate, suggest,
 or prescribe practice.
+
+---
+
+## 11. Rounds Are Deterministic Views
+
+A round is an opt-in, seeded ordering of existing challenges. It is a learner
+intention, not a fourth mode, a session object, or stored state. The ordering
+is a pure function of the seed and the catalog — no time, no mutable random
+source, no progress input — so every learner sees the same round from the same
+seed. Rounds never filter by mastery or completions, never gate access, never
+change marks or progression, and never write `Event.Seed`. The catalog stays
+flat and ungated; a round is only an alternative way to step through it.

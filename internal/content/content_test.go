@@ -1,6 +1,7 @@
 package content
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -121,6 +122,44 @@ func TestAllChallengesHaveLayer(t *testing.T) {
 		if c.Layer == "" {
 			t.Errorf("challenge %s has empty Layer", c.ID)
 		}
+	}
+}
+
+func TestRoundIDs(t *testing.T) {
+	all := IDs()
+	full := RoundIDs("round-seed", len(all)+10)
+	if len(full) != len(all) {
+		t.Fatalf("RoundIDs length = %d, want %d", len(full), len(all))
+	}
+	if !slices.Equal(RoundIDs("round-seed", 5), full[:5]) {
+		t.Error("a short round must be a prefix of the full seeded ordering")
+	}
+	if !slices.Equal(RoundIDs("round-seed", 5), RoundIDs("round-seed", 5)) {
+		t.Error("the same seed must produce the same round")
+	}
+	if slices.Equal(RoundIDs("round-seed", 5), RoundIDs("other-seed", 5)) {
+		t.Error("different seeds must produce different rounds")
+	}
+	registered := make(map[string]bool, len(all))
+	for _, id := range all {
+		registered[id] = true
+	}
+	seen := make(map[string]bool, len(full))
+	for _, id := range full {
+		if !registered[id] {
+			t.Errorf("round contains unregistered id %q", id)
+		}
+		if seen[id] {
+			t.Errorf("round contains duplicate id %q", id)
+		}
+		seen[id] = true
+	}
+	if got := RoundIDs("round-seed", 0); len(got) != 0 {
+		t.Errorf("count 0 = %v, want empty", got)
+	}
+	// The seeded view must not mutate the canonical catalog order.
+	if !slices.Equal(IDs(), all) {
+		t.Error("RoundIDs mutated the canonical catalog order")
 	}
 }
 

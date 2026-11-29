@@ -28,11 +28,11 @@ The engine is a single-module Go project under `github.com/divijg19/Praxis`.
 
 | Package | Responsibility |
 |---|---|---|
-| `cmd/praxis` | CLI: `describe`, `catalog` (`--ids`/`--core`/`--json`), `next`, `stats` (`--json`), `report` (`--json`), `start`, `hint`, `complete`, `verify`, `reset`, `help`; `trace`/`dev mark-complete` are dev-only |
+| `cmd/praxis` | CLI: `describe`, `catalog` (`--ids`/`--core`/`--json`), `next`, `stats` (`--json`), `report` (`--json`), `round` (`--count`/`--json`), `start`, `hint`, `complete`, `verify`, `reset`, `help`; `trace`/`dev mark-complete` are dev-only |
 | `internal/challenge` | `Challenge` struct plus `Layer` and `Verify` constants: the core data model |
 | `internal/score` | Only mark computation, from verified keys, par, and hint cost |
 | `internal/verify` | Config-free clean-Neovim replay of key logs |
-| `internal/content` | `All()`, `DescriptionFor()`, `metadataFor()`, `validStage()`, `IDs()`, `Exists()`, `HintCount`/`HintCost`/`HintCostThrough`/`HintText`, `ValidateAll()`: challenge registry, authored hint ladders, and curriculum metadata |
+| `internal/content` | `All()`, `DescriptionFor()`, `metadataFor()`, `validStage()`, `IDs()`, `RoundIDs()`, `Exists()`, `LayerFor()`, `HintCount`/`HintCost`/`HintCostThrough`/`HintText`, `ValidateAll()`: challenge registry, deterministic seeded views, authored hint ladders, and curriculum metadata |
 | `internal/stats` | `Stats`/`Event`, `Load`, `Save`, `Start`, `RevealHint`/`RevealedHintLevel`, `Complete`: sole owner of progress aggregates, revealed hint state, and review selection |
 
 ### Ownership notes
