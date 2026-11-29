@@ -69,6 +69,29 @@ ok("catalog_open", has(snap(), "Praxis Catalog"))
 press("q")
 ok("catalog_return", has(snap(), "Welcome to Praxis%."))
 
+-- 1b. a seeded round is a deterministic, valid view over catalog IDs.
+local round_ids = util.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
+local round_again = util.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
+local catalog_ids = util.systemlist({ "catalog", "--ids" }) or {}
+local known_ids = {}
+for _, id in ipairs(catalog_ids) do known_ids[id] = true end
+local round_valid = #round_ids == 3
+for _, id in ipairs(round_ids) do
+  if not known_ids[id] then round_valid = false end
+end
+ok("round_deterministic", table.concat(round_ids, ",") == table.concat(round_again, ","))
+ok("round_ids_valid", round_valid)
+local first_round = round_ids[1]
+local round_openable = false
+if first_round then
+  util.invoke(first_round)
+  local round_desc = util.describe(first_round)
+  local round_lines = vim.api.nvim_buf_get_lines(vim.api.nvim_get_current_buf(), 0, -1, false)
+  round_openable = round_desc ~= nil and round_lines[1] == round_desc.content[1]
+  press("q")
+end
+ok("round_id_openable", round_openable)
+
 -- 2. cursor Tutorial: solve via real keystrokes, then continue
 util.invoke("grid_rush")
 ok("cursor_tutorial_open", has(snap(), "Use h, j, k and l to move"))

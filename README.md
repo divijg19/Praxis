@@ -28,7 +28,8 @@ second reveals the text. Revealed hints add key-equivalents to that attempt's
 marks and are cleared on retry.
 
 Run `praxis report` for a private, read-only summary of verified practice. It
-writes nothing and produces no score or ranking.
+writes nothing and produces no score or ranking. `praxis round <seed>` lists a
+deterministic mix of existing challenges; it is an ungated view, not saved state.
 
 ## Documentation
 

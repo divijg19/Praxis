@@ -109,6 +109,11 @@ menu hierarchy.
 - **Catalog** is a flat, ungated list in curriculum order. It does not group by
   stage and does not bypass progression. It is a reference view.
 
+The CLI also offers an optional practice aid, not a surface or mode:
+`praxis round <seed>` lists existing challenges in a deterministic order. A
+round is a learner-held intention, not saved state; it opens no new screen,
+filters by no progress, and changes no marks or progression.
+
 ---
 
 ## 4. Stages
