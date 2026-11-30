@@ -137,15 +137,9 @@ func isCoreTutorial(id string) bool {
 	return coreTutorials[id]
 }
 
-// tierFor returns "core" or "optional" for Tutorial challenges, or "" for
-// challenges in other layers.
-func tierFor(id string) string {
-	return tutorialTier[id]
-}
-
 // Tier returns "core", "optional", or "" for a challenge.
 func Tier(id string) string {
-	return tierFor(id)
+	return tutorialTier[id]
 }
 
 // CoreTutorialIDs returns the mandatory onboarding challenge IDs.
