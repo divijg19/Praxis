@@ -40,8 +40,13 @@ Curriculum-wide invariants. If these fail, the product is fundamentally broken:
 - every target and result exists
 - authored hints: ladder size/cost/text rules, no Tutorial hints, no trace or
   result leakage, and no hint text in serialized `Description`
+- documentation contract: every backticked `praxis` command in tracked docs
+  exists, every help command is documented, cited test names and source files
+  exist, and no stale invocation name or retired command reference appears in
+  docs or source
 
-These live in `internal/content/integrity_test.go` and must never be removed.
+Content invariants live in `internal/content/integrity_test.go`; documentation
+guards live in `cmd/praxis/docs_guard_test.go`. Neither may be removed.
 
 ## Regression
 
