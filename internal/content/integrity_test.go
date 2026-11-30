@@ -273,12 +273,12 @@ func TestTutorialTiersAssigned(t *testing.T) {
 	var core, optional int
 	for _, c := range All() {
 		if c.Layer != "Tutorial" {
-			if tierFor(c.ID) != "" {
-				t.Errorf("non-Tutorial %q has a Tutorial tier %q", c.ID, tierFor(c.ID))
+			if Tier(c.ID) != "" {
+				t.Errorf("non-Tutorial %q has a Tutorial tier %q", c.ID, Tier(c.ID))
 			}
 			continue
 		}
-		switch tierFor(c.ID) {
+		switch Tier(c.ID) {
 		case "core":
 			core++
 		case "optional":
@@ -313,7 +313,7 @@ func TestCoreTutorialSetConsistent(t *testing.T) {
 		if _, ok := metadataFor(id); !ok {
 			t.Errorf("Core Tutorial %q has no metadata", id)
 		}
-		if tierFor(id) != "core" {
+		if Tier(id) != "core" {
 			t.Errorf("Core Tutorial %q is not marked Tier=core", id)
 		}
 	}
