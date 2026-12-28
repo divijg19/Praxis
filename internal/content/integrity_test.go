@@ -105,11 +105,6 @@ func TestCurriculumMapComplete(t *testing.T) {
 }
 
 func TestTrialIntegrity(t *testing.T) {
-	allIDs := make(map[string]bool)
-	for _, c := range All() {
-		allIDs[c.ID] = true
-	}
-
 	for _, c := range All() {
 		m, ok := metadataFor(c.ID)
 		if !ok {
@@ -122,9 +117,12 @@ func TestTrialIntegrity(t *testing.T) {
 			if len(m.DerivedFrom) == 0 {
 				t.Errorf("Trial %q: empty DerivedFrom", c.ID)
 			}
-			for _, dep := range m.DerivedFrom {
-				if !allIDs[dep] {
-					t.Errorf("Trial %q: DerivedFrom target %q not found in challenges", c.ID, dep)
+			for i, dep := range m.DerivedFrom {
+				if LayerFor(dep) != "Training" {
+					t.Errorf("Trial %q: %q must identify a Training challenge", c.ID, dep)
+				}
+				if slices.Contains(m.DerivedFrom[:i], dep) {
+					t.Errorf("Trial %q: duplicate prerequisite %q", c.ID, dep)
 				}
 			}
 		default:
