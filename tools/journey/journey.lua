@@ -30,7 +30,7 @@ local function has(t, p) return t:match(p) ~= nil end
 local function count_praxis()
   local n = 0
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(b) and vim.api.nvim_buf_get_name(b):match("Praxis") then
+    if util.is_scratch(b) then
       n = n + 1
     end
   end
@@ -223,7 +223,30 @@ for _, b in ipairs(vim.api.nvim_list_bufs()) do
   end
 end
 ok("clean_user_buffer_preserved", vim.api.nvim_buf_is_valid(clean_buf) and unique_scratch)
+press("q")
 pcall(vim.api.nvim_buf_delete, clean_buf, { force = true })
+
+-- Names and buftype alone do not confer ownership, even for hidden buffers.
+local notes = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_name(notes, "Praxis notes")
+vim.api.nvim_buf_set_lines(notes, 0, -1, false, { "personal notes" })
+vim.bo[notes].modified = true
+local collision = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_name(collision, "Praxis")
+vim.api.nvim_buf_set_lines(collision, 0, -1, false, { "unrelated" })
+vim.bo[collision].modified = false
+vim.api.nvim_set_current_buf(notes)
+util.invoke("")
+ok("scratch_collision", vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":t") == "Praxis 2")
+util.invoke("grid_rush")
+press("q")
+ok("one_owned_surface", count_praxis() == 1)
+press("q")
+ok("scratch_return", vim.api.nvim_get_current_buf() == notes and count_praxis() == 0)
+for b, text in pairs({ [notes] = "personal notes", [collision] = "unrelated" }) do
+  ok("preserve_" .. text, vim.api.nvim_buf_is_loaded(b)
+    and vim.api.nvim_buf_get_lines(b, 0, -1, false)[1] == text and not util.is_scratch(b))
+end
 
 -- 7. invalid challenge id -> recovery screen, not Lua error
 util.invoke("does_not_exist")

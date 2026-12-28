@@ -23,21 +23,13 @@ function M.bin()
   return vim.env.PRAXIS_BIN or "praxis"
 end
 
-local function is_scratch(buf)
-  if not vim.api.nvim_buf_is_valid(buf) then return false end
-  local name = vim.api.nvim_buf_get_name(buf)
-  local base = vim.fn.fnamemodify(name, ":t")
-  return base:match("^Praxis") ~= nil
+function M.is_scratch(buf)
+  return vim.api.nvim_buf_is_valid(buf) and vim.b[buf].praxis_owned == true
     and vim.api.nvim_get_option_value("buftype", { buf = buf }) == "nofile"
 end
 
-function M.is_scratch(buf)
-  return is_scratch(buf)
-end
-
-function M.close_current()
-  local buf = vim.api.nvim_get_current_buf()
-  if is_scratch(buf) then
+function M.close(buf)
+  if M.is_scratch(buf) then
     pcall(vim.api.nvim_buf_delete, buf, { force = true })
   end
 end
@@ -113,7 +105,7 @@ end
 -- through the praxis command, so navigation state resets cleanly. This is the
 -- single open-next/back path shared by the hub and the challenge screen.
 function M.continue(id)
-  M.close_current()
+  -- Re-entry cleans up owned buffers and preserves the original return buffer.
   M.invoke(id)
 end
 
@@ -121,7 +113,7 @@ end
 -- buffer"), or to the hub if none. Single owner of the back-navigation path
 -- used by the recovery screen and the hub.
 function M.return_to_previous()
-  M.close_current()
+  M.close(vim.api.nvim_get_current_buf())
   local rb = vim.g.praxis_return_buf
   if rb and vim.api.nvim_buf_is_valid(rb) then
     vim.api.nvim_set_current_buf(rb)

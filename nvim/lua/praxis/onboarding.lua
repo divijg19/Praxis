@@ -3,7 +3,7 @@ local M = {}
 local util = require("praxis.util")
 
 local function start(next_id, buf)
-  pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  util.close(buf)
   if next_id and next_id ~= "" then
     require('praxis.challenge').open(next_id)
   else
@@ -57,7 +57,7 @@ function M.open()
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "e", function()
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    util.close(buf)
     local catalog = util.systemlist({ "catalog" }) or {}
     local cat_lines = { "── Praxis Catalog ──", "", "[q] Back.", "" }
     for _, c in ipairs(catalog) do
@@ -66,13 +66,13 @@ function M.open()
     local cat_buf = ui.show("Praxis Catalog", cat_lines, false)
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = cat_buf })
     vim.keymap.set("n", "q", function()
-      pcall(vim.api.nvim_buf_delete, cat_buf, { force = true })
+      util.close(cat_buf)
       M.open()
     end, { buffer = cat_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "h", function()
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    util.close(buf)
     local about_lines = {
       "── Praxis About ──",
       "",
@@ -102,13 +102,13 @@ function M.open()
     local about_buf = ui.show("Praxis About", about_lines, false)
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = about_buf })
     vim.keymap.set("n", "q", function()
-      pcall(vim.api.nvim_buf_delete, about_buf, { force = true })
+      util.close(about_buf)
       M.open()
     end, { buffer = about_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "p", function()
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    util.close(buf)
     require('praxis.hub').open()
   end, { buffer = buf, nowait = true, silent = true })
 end
