@@ -27,9 +27,7 @@ end
 -- point; any in-progress challenge is intentionally abandoned at that point.
 local function close_orphans()
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    if util.is_scratch(b) then
-      pcall(vim.api.nvim_buf_delete, b, { force = true })
-    end
+    util.close(b)
   end
 end
 

@@ -205,6 +205,6 @@ is visible at a time. The loop:
 5. `r` re-runs the challenge; `<Enter>` opens the next challenge via
    `praxis next` (or returns to the Hub); `q` returns to the Hub.
 
-`ui.create_buffer` removes only Praxis scratch buffers with the same name and
-otherwise suffixes the new buffer name ("Praxis 2"). Unrelated user files,
-including clean files named "Praxis", are never deleted.
+`ui.create_buffer` sets `b:praxis_owned` and suffixes conflicting names
+("Praxis 2"). Cleanup requires both the ownership marker and `nofile` type.
+Unrelated scratch buffers and files keep their contents and names.

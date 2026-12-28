@@ -96,9 +96,11 @@ External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are n
 1. **Verify**: run `go run ./tools/verify`. It runs build, lint, format, vet, tests, replay, and journey. All checks must pass.
 2. **Build**: run `go build ./...` so all packages compile.
 3. **Documentation**: if content changed, update the relevant doc under `docs/` (the challenge catalog is available at runtime via `praxis catalog`).
-4. **Stage**: run `git add -A && git status` to verify staged files.
-5. **Commit**: write a descriptive message with a title (version plus summary), a body (categorized changes), and a discipline section (what did NOT change).
-6. **Tag**: run `git tag <version>` so it matches the release plan.
-7. **Push and Release**: run `git push origin <branch> <version>`; only **after** the push, create the pull request and the release/verification issues on GitHub. Create issues in the open state and do not close them.
+4. **Stage**: stage only the intended files. Review the staged diff, run `git diff --cached --check` and `go test -race ./...`.
+5. **Commit**: make one commit with a versioned title, categorized changes, verification, and a discipline section.
+6. **Review**: push the working branch alone. Open one PR against `main` with exactly that commit and its title. Submit one `COMMENTED` review whose entire body is the exact commit title.
+7. **Merge**: after CI passes, merge the reviewed head using a merge commit. Verify the PR's merge SHA on `main`.
+8. **Tag**: tag that merge SHA and push only the version tag. Verify the remote tag and release workflow. Do not create issues or a GitHub Release.
+9. **Continue**: fast-forward the working branch to merged `main` before starting the next release.
 
 Every release follows the same process. Do not skip steps.
