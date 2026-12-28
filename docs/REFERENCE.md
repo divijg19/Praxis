@@ -308,6 +308,11 @@ Comparison is byte-exact string equality:
 
 Behaviorally identical to the buffer validator (byte-exact comparison via `check_buffer()`). `praxis complete` replays the key log in a clean Neovim and decides success; the frontend does not determine the result. Verified keys, par, and marks are reported with provenance on the result card.
 
+Across all challenges, Enter continues only from a verified result. Rejected
+replays record no completion. If the response is lost or invalid, check
+progress before retrying: the completion may already have been saved.
+Praxis never resubmits automatically. Use `<leader>r` to retry or `q` to leave.
+
 **Used by:** 15 challenges (10 Training + 5 Trial).
 
 ### Autocommand Dispatching

@@ -200,6 +200,63 @@ ok("mid_challenge_escape", has(snap(), "So far:"))
 local dev = vim.env.PRAXIS_DEV
 vim.env.PRAXIS_DEV = nil
 local listeners = vim.on_key()
+local function mapped(keys)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, true, true), "mxt", false)
+end
+
+do
+  local send, start, echo = util.send, util.praxis, vim.api.nvim_echo
+  local prompt
+  vim.api.nvim_echo = function(parts) prompt = parts[1][1] end
+  util.invoke("grid_rush")
+  vim.api.nvim_echo = echo
+  ok("active_controls", has(prompt, "Retry") and not has(prompt, "Continue") and not has(prompt, "Hint"))
+  local function reach_target()
+    vim.api.nvim_feedkeys("jllllll", "ntx", false)
+    vim.cmd("doautocmd CursorMoved")
+  end
+  local cases = {
+    rejected = '{"verified":false,"reason":"Replay rejected"}',
+    missing = false, malformed = "{", incomplete = '{"verified":true}',
+  }
+  for field, value in pairs({ verified = 1, keys = 0, par = "1", marks = 4, hint_cost = -1, completions = 1.5 }) do
+    local result = { verified = true, keys = 7, par = 7, marks = 3, hint_cost = 0, completions = 1 }
+    result[field] = value
+    cases[field] = vim.fn.json_encode(result)
+    result[field] = nil
+    cases["missing_" .. field] = vim.fn.json_encode(result)
+  end
+  for name, raw in pairs(cases) do
+    local calls = 0
+    util.send = function()
+      calls = calls + 1
+      vim.cmd("doautocmd CursorMoved")
+      return raw or nil
+    end
+    reach_target()
+    vim.cmd("doautocmd CursorMoved")
+    local card = snap()
+    mapped("<CR>")
+    local rejected = name == "rejected"
+    ok("blocked_" .. name, calls == 1 and card == snap() and vim.on_key() == listeners
+      and has(card, rejected and "Replay rejected" or "Check your progress")
+      and has(card, "No completion") == rejected and not has(card, "Continue"))
+    mapped("<Leader>r")
+  end
+  util.send = send
+  util.praxis = function() return false end
+  mapped("<Leader>r")
+  util.praxis = start
+  mapped("<CR>")
+  ok("blocked_failed_retry", has(snap(), "Couldn't record") and vim.on_key() == listeners)
+  mapped("<Leader>r")
+  reach_target()
+  ok("clean_recovery", has(snap(), "Run verified%."))
+  local result_buf = vim.api.nvim_get_current_buf()
+  mapped("<CR>")
+  ok("verified_continue", vim.api.nvim_get_current_buf() ~= result_buf and vim.on_key() == listeners + 1)
+  press("q")
+end
 local capture = require("praxis.keylog").start(vim.api.nvim_get_current_buf())
 vim.cmd("noautocmd new")
 vim.api.nvim_feedkeys("ll", "ntx", false)
@@ -226,6 +283,7 @@ for _, kind in ipairs({ "buffer", "window", "tab" }) do
   else
     vim.cmd("tabclose")
   end
+  mapped("<CR>")
   ok(kind .. "_interrupted", has(snap(), "Practice interrupted") and vim.on_key() == listeners)
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Leader>r", true, true, true), "mxt", false)
   vim.api.nvim_feedkeys("jllllll", "ntx", false)

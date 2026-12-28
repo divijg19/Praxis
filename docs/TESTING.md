@@ -75,6 +75,9 @@ PRAXIS_DEV=1 nvim --headless -u NONE -l tools/replay/replay.lua
 
 ## Learner Journey
 
+Injected completion responses cover rejected, lost and malformed verdicts,
+duplicate goal events and failed retries. Real solves exercise recovery and Continue.
+
 Executes the real product, namely `:praxis`, `:praxis <id>`, and real keystrokes, from first launch to completion and back. It validates recovery paths, voice, and navigation. It runs inside `go run ./tools/verify` as one command covering all five test categories.
 
 ```bash

@@ -202,11 +202,14 @@ is visible at a time. The loop:
 3. `vim.on_key` captures input in the active challenge buffer and window.
    Leaving either ends the attempt. Returning offers retry or back without
    recording more input. On a goal match, capture stops.
-4. `render_result()` sends keys to `praxis complete`, which replays them in a
+4. `complete_challenge()` moves from active to verifying before sending keys
+   once to `praxis complete`, which replays them in a
    config-free Neovim and returns a verdict. Only verified runs are persisted.
    The buffer is replaced with a result card showing provenance for every value.
-5. `r` re-runs the challenge; `<Enter>` opens the next challenge via
-   `praxis next` (or returns to the Hub); `q` returns to the Hub.
+5. Only a verified result with valid measurements enables `r` to retry and
+   `<Enter>` to continue via `praxis next`. Failed verification, interruption
+   and failed retries offer `<leader>r` and `q` (Back). Capture resumes only
+   after a successful start.
 
 `ui.create_buffer` sets `b:praxis_owned` and suffixes conflicting names
 ("Praxis 2"). Cleanup requires both the ownership marker and `nofile` type.
