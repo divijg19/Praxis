@@ -40,3 +40,8 @@ Keys and edits are different and must never be compared directly:
 Internal expansions of commands such as `x` and `.` add no typed keys.
 Replay must reach the goal from the captured input alone. Training and Trial
 result cards show both verified keys and par; Tutorial cards omit metrics.
+
+The verifier replays up to 10,000 keys once in a clean Neovim process.
+It checks the state before each subsequent typed key and at a final no-op,
+so trailing input cannot change the first successful prefix. The no-op
+does not count toward the result. The process timeout is 30 seconds.
