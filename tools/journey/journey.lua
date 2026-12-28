@@ -196,6 +196,46 @@ util.invoke("grid_rush")
 press("q")
 ok("mid_challenge_escape", has(snap(), "So far:"))
 
+-- Exercise capture without dev-mode input allowances. Switching context
+-- ends the attempt even when a split shows the same challenge buffer.
+local dev = vim.env.PRAXIS_DEV
+vim.env.PRAXIS_DEV = nil
+local listeners = vim.on_key()
+local capture = require("praxis.keylog").start(vim.api.nvim_get_current_buf())
+vim.cmd("noautocmd new")
+vim.api.nvim_feedkeys("ll", "ntx", false)
+local outside = capture.stop()
+ok("foreign_input_excluded", #outside.keys == 0 and outside.tainted)
+vim.cmd("noautocmd close")
+for _, kind in ipairs({ "buffer", "window", "tab" }) do
+  util.invoke("grid_rush")
+  local challenge = vim.api.nvim_get_current_buf()
+  ok(kind .. "_capture_active", vim.on_key() == listeners + 1)
+  if kind == "buffer" then
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))
+  elseif kind == "window" then
+    vim.cmd("split")
+  else
+    vim.cmd("tabnew")
+  end
+  ok(kind .. "_capture_stopped", vim.on_key() == listeners)
+  vim.api.nvim_feedkeys("ll", "ntx", false)
+  if kind == "buffer" then
+    vim.api.nvim_set_current_buf(challenge)
+  elseif kind == "window" then
+    vim.cmd("close")
+  else
+    vim.cmd("tabclose")
+  end
+  ok(kind .. "_interrupted", has(snap(), "Practice interrupted") and vim.on_key() == listeners)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Leader>r", true, true, true), "mxt", false)
+  vim.api.nvim_feedkeys("jllllll", "ntx", false)
+  vim.cmd("doautocmd CursorMoved")
+  ok(kind .. "_typed_retry", has(snap(), "Run verified%.") and vim.on_key() == listeners)
+  press("q")
+end
+vim.env.PRAXIS_DEV = dev
+
 -- 6b. interrupted session: re-entering Praxis must not orphan buffers
 util.invoke("grid_rush")
 util.invoke("")

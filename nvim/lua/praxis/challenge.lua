@@ -45,7 +45,7 @@ function M.open(id)
     hint_shown      = 0,
     hint_armed      = false,
     editable        = editable,
-    capture         = keylog.start(),
+    capture         = keylog.start(buf),
   }
 
   local reset_challenge
@@ -124,11 +124,12 @@ function M.open(id)
   end
 
   reset_challenge = function()
+    state.capture.stop()
     pcall(vim.keymap.del, "n", "r", { buffer = buf })
     state.done = false
+    state.interrupted = false
     state.hint_shown = 0
     state.hint_armed = false
-    state.capture = keylog.start()
     vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, state.challenge_lines)
     if not state.editable then
@@ -138,8 +139,11 @@ function M.open(id)
     local retry_col = math.max(0, math.min(state.start_col, #retry_line))
     vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
     if not util.praxis({ "start", state.challenge_id }) then
-      vim.api.nvim_echo({ { "Couldn't record this retry. Press [<leader>r] to try again." } }, false, {})
+      state.done = true
+      show_failure(buf, { "Couldn't record this retry.", "", "[<leader>r] Retry   [q] Back." })
+      return
     end
+    state.capture = keylog.start(buf)
     local hint_hint = state.hint_count > 0 and "   [<leader>h] Hint" or ""
     vim.api.nvim_echo({ { "[<leader>r] Retry" .. hint_hint .. "   [Enter] Continue   [q] Back.", "MsgArea" } }, false, {})
   end
@@ -164,10 +168,27 @@ function M.open(id)
     state.hint_armed = false
   end
 
-  vim.api.nvim_create_autocmd({ "BufWipeout", "BufDelete" }, {
+  -- Leaving the challenge breaks the replay history. Discard the attempt
+  -- immediately; never resume capture just because the buffer is visible.
+  vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "BufUnload", "BufWipeout", "BufDelete" }, {
     buffer = buf,
     callback = function()
+      if state.done then return end
       state.capture.stop()
+      state.done = true
+      state.interrupted = true
+    end,
+  })
+
+  vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
+    buffer = buf,
+    callback = function()
+      if not state.interrupted then return end
+      show_failure(buf, {
+        "Practice interrupted. No completion was recorded.",
+        "",
+        "[<leader>r] Retry   [q] Back.",
+      })
     end,
   })
 
@@ -217,7 +238,7 @@ function M.open(id)
   end
 
   vim.keymap.set("n", "<CR>", function()
-    if state.done then
+    if state.done and not state.interrupted then
       local next_lines = util.systemlist({ "next" })
       if not next_lines then
         vim.api.nvim_echo({ { "Couldn't read the next challenge. Returning to the Hub." } }, false, {})
