@@ -240,6 +240,22 @@ func TestCurriculumReachable(t *testing.T) {
 	}
 }
 
+func TestTrialFixturesDistinct(t *testing.T) {
+	for _, trial := range All() {
+		if trial.Layer != "Trial" {
+			continue
+		}
+		for _, other := range All() {
+			if other.ID == trial.ID || len(other.Result) == 0 {
+				continue
+			}
+			if slices.Equal(trial.Content[1:], other.Content[1:]) && slices.Equal(trial.Result[1:], other.Result[1:]) {
+				t.Errorf("%s repeats the same transformation as %s", trial.ID, other.ID)
+			}
+		}
+	}
+}
+
 func TestTrialObjectivesDistinct(t *testing.T) {
 	type trialMeta struct {
 		id   string

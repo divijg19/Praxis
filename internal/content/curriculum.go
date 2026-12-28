@@ -84,7 +84,7 @@ var curriculum = map[string]Metadata{
 	"dd_paste_combo":        {"dd", "composite cut and paste", stageRegisters, nil},
 	"dd_paste_before_combo": {"dd", "composite cut and paste before", stageRegisters, nil},
 	// Trial
-	"trial_find_delete":   {"diw", "recognition: f+diw on third argument", stageTextObjects, []string{"find_diw_combo"}},
+	"trial_find_delete":   {"diw", "recognition: clear a delimited field", stageTextObjects, []string{"find_diw_combo"}},
 	"trial_find_change":   {"ci\"", "recognition: f+ci quote replacement", stageTextObjects, []string{"find_ca_quote_combo"}},
 	"trial_dot_repeat":    {"dw", "recognition: dot repeat of edit", stageEditing, []string{"dw_dot_combo"}},
 	"trial_delete_choice": {"daw", "recognition: around word", stageTextObjects, []string{"find_diw_combo", "find_daw_combo"}},

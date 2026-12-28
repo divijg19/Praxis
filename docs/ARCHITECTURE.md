@@ -135,7 +135,7 @@ Trials declare the Training challenges they derive from:
 | Trial | DerivedFrom | Composition tested |
 |---|---|---|
 | trial_find_delete | find_diw_combo | f + diw |
-| trial_find_change | find_ca_quote_combo | f + ca" |
+| trial_find_change | find_ca_quote_combo | preserve delimiters with ci" |
 | trial_dot_repeat | dw_dot_combo | dw + . |
 | trial_delete_choice | find_diw_combo, find_daw_combo | diw vs daw |
 | trial_repeat_choice | dw_dot_combo, ciw_dot_combo | . vs re-execute |
