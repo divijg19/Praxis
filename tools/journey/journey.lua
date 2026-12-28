@@ -325,15 +325,20 @@ press("q")
 ok("completion_escape", has(snap(), "So far:") or not has(vim.fn.bufname("%"), "Praxis"))
 
 -- 9b. corrupt progress -> recovery, never a false "complete" Hub.
+util.invoke("grid_rush")
 vim.fn.writefile({ "{broken" }, data_home .. "/praxis/progress.json")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Leader>r", true, true, true), "mxt", false)
+ok("failed_retry_stops_capture", has(snap(), "Couldn't record this retry") and vim.on_key() == listeners)
 util.invoke("")
-ok("corrupt_progress_recovery", has(snap(), "couldn't read your progress%."))
+ok("corrupt_progress_recovery", has(snap(), "couldn't read your progress%.")
+  and has(snap(), "corrupt progress file") and has(snap(), "no new backup saved"))
 vim.fn.system({ bin, "reset", "--yes" })
 
 -- 9c. unsupported version -> recovery, never a false "complete" Hub.
 vim.fn.writefile({ '{"format":99,"entries":{}}' }, data_home .. "/praxis/progress.json")
 util.invoke("")
-ok("unknown_version_recovery", has(snap(), "couldn't read your progress%."))
+ok("unknown_version_recovery", has(snap(), "couldn't read your progress%.")
+  and has(snap(), "unsupported progress format 99") and has(snap(), "backup saved to"))
 vim.fn.system({ bin, "reset", "--yes" })
 
 -- 10. missing binary -> recovery screen (graceful, no false completion)

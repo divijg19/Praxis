@@ -15,6 +15,60 @@ import (
 
 var binPath string
 
+func TestRecoveryMessagesPreserveData(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", root)
+	dir := filepath.Join(root, "praxis")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "progress.json")
+	backup := path + ".corrupt"
+	write := func(data string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("{broken")
+	if out, code := runPraxis(t, "next"); code != 1 || !strings.Contains(out, "backup saved to "+backup) {
+		t.Fatalf("bad JSON: %d %s", code, out)
+	}
+	unsupported := `{"format":99,"entries":{}}`
+	write(unsupported)
+	if out, code := runPraxis(t, "start", "grid_rush"); code != 1 || !strings.Contains(out, "unsupported progress format 99") ||
+		!strings.Contains(out, "no new backup saved") || strings.Contains(out, "backup saved to") {
+		t.Fatalf("existing backup: %d %s", code, out)
+	}
+	if data, err := os.ReadFile(backup); err != nil || string(data) != "{broken" {
+		t.Fatalf("original backup lost: %q, %v", data, err)
+	}
+	if err := os.Remove(backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(backup, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := runPraxis(t, "stats"); code != 1 || strings.Contains(out, "backup saved to") || !strings.Contains(out, "already exists") {
+		t.Fatalf("backup collision: %d %s", code, out)
+	}
+	if out, code := runPraxis(t, "reset", "--yes"); code != 1 || !strings.Contains(out, "refusing") {
+		t.Fatalf("unsafe reset: %d %s", code, out)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != unsupported {
+		t.Fatalf("progress lost: %q, %v", data, err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := runPraxis(t, "next"); code != 1 || strings.Contains(out, "reset") || strings.Contains(out, "backup") {
+		t.Fatalf("unexpected recovery advice on read error: %d %s", code, out)
+	}
+}
+
 func TestMain(m *testing.M) {
 	binPath = filepath.Join(os.TempDir(), "praxis_test")
 	build := exec.Command("go", "build", "-o", binPath, ".")

@@ -350,14 +350,19 @@ Progress is stored in `$XDG_DATA_HOME/praxis/progress.json` (or `~/.local/share/
 }
 ```
 
-There is exactly one format. Legacy formats are not read and are not migrated. Bad JSON, an unknown format, or impossible counters are treated as corruption, backed up to `progress.json.corrupt`, and surfaced as recovery. Writes are flushed with `fsync` before an atomic rename.
+There is exactly one format. Legacy formats are not migrated. For bad JSON,
+unsupported formats or invalid counters, Praxis attempts to create
+`progress.json.corrupt` without overwriting an existing copy. The CLI reports
+the failure and backup outcome. Copy any files you want to keep elsewhere
+before resetting: reset deletes both files. Progress writes are flushed with
+`fsync` before an atomic rename.
 
 | File state | Behavior |
 |---|---|
 | Missing | Fresh, empty progress |
 | Format 1 with valid counters | Loaded normally |
-| Bad JSON or impossible counters | CLI exits 1, writes `progress.json.corrupt`, Lua shows recovery |
-| Unknown format | Treated as corrupt; CLI exit 1, backup, Lua recovery |
+| Bad JSON or impossible counters | CLI exits 1, attempts backup, Lua shows recovery |
+| Unknown format | CLI exits 1, reports unsupported format, attempts backup, Lua shows recovery |
 
 State remains a human-readable JSON file under XDG. A database-backed store was evaluated and rejected: it would add dependencies, migration risk, and new failure modes without serving an educational contract. This is a deliberate architecture decision, not an accident.
 

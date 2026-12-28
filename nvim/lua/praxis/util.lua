@@ -82,7 +82,7 @@ end
 -- callers can show recovery instead of interpreting an error as data.
 function M.systemlist(args)
   local out = vim.fn.systemlist(vim.list_extend({ M.bin() }, args))
-  if vim.v.shell_error ~= 0 then return nil end
+  if vim.v.shell_error ~= 0 then return nil, out end
   return out
 end
 
