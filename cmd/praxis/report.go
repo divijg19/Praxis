@@ -22,6 +22,7 @@ type reportRun struct {
 type reportData struct {
 	CompletionsByLayer map[string]int `json:"completions_by_layer"`
 	Runs               int            `json:"runs"`
+	EventsTrimmed      int            `json:"events_trimmed,omitempty"`
 	Marks              map[string]int `json:"marks"`
 	HintRuns           int            `json:"hint_runs"`
 	HintKeyEquivalents int            `json:"hint_key_equivalents"`
@@ -37,8 +38,9 @@ func buildReport(p stats.Progress) reportData {
 			challenge.LayerTraining: 0,
 			challenge.LayerTrial:    0,
 		},
-		Marks:  map[string]int{"1": 0, "2": 0, "3": 0},
-		Recent: []reportRun{},
+		EventsTrimmed: p.EventsTrimmed,
+		Marks:         map[string]int{"1": 0, "2": 0, "3": 0},
+		Recent:        []reportRun{},
 	}
 	for _, id := range content.IDs() {
 		if layer := content.LayerFor(id); layer != "" {
@@ -82,13 +84,16 @@ func report(jsonOutput bool) {
 	}
 	fmt.Println("Private practice report")
 	fmt.Println()
-	fmt.Println("Completions by layer:")
+	fmt.Println("Lifetime completions by layer:")
 	for _, layer := range []string{challenge.LayerTutorial, challenge.LayerTraining, challenge.LayerTrial} {
 		fmt.Printf("  %s: %d\n", layer, data.CompletionsByLayer[layer])
 	}
 	fmt.Println()
-	fmt.Println("Verified runs:")
+	fmt.Println("Verified runs in retained history:")
 	fmt.Printf("  Total: %d\n", data.Runs)
+	if data.EventsTrimmed > 0 {
+		fmt.Printf("  Older runs excluded from this breakdown: %d\n", data.EventsTrimmed)
+	}
 	fmt.Printf("  3 marks: %d   2 marks: %d   1 mark: %d\n", data.Marks["3"], data.Marks["2"], data.Marks["1"])
 	fmt.Printf("  Runs with hints: %d\n", data.HintRuns)
 	fmt.Printf("  Hint key-equivalents: %d\n", data.HintKeyEquivalents)

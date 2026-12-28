@@ -55,6 +55,7 @@ func TestCorruptAndUnsupportedRejected(t *testing.T) {
 		{`{broken`, "corrupt"},
 		{`{"format":99,"entries":{}}`, "format 99"},
 		{`{"format":1,"entries":{"a":{"starts":-1}}}`, "negative"},
+		{`{"format":1,"events_trimmed":-1}`, "negative"},
 	} {
 		writeProgress(t, tc.data)
 		_, err := Load()

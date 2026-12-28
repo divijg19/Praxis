@@ -431,9 +431,10 @@ func statsForID(id string) {
 	s := loadOrFail().Entries[id]
 	fmt.Printf("Starts: %d\n", s.Starts)
 	fmt.Printf("Completions: %d\n", s.Completions)
-	fmt.Printf("Best Keys: %d\n", s.BestKeys)
-	fmt.Printf("Best Edits: %d\n", s.BestEdits)
-	fmt.Printf("Best Marks: %d/3\n", s.BestMarks)
+	if s.Completions > 0 {
+		fmt.Printf("Best Keys: %d\n", s.BestKeys)
+		fmt.Printf("Best Marks: %d/3\n", s.BestMarks)
+	}
 	fmt.Printf("Mastery: %s\n", stats.MasteryTier(s))
 }
 

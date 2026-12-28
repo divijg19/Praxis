@@ -179,16 +179,15 @@ ok("trial_result", has(snap(), "Run verified%."))
 press("q")
 ok("trial_escape", has(snap(), "So far:"))
 
--- 5b. cursor navigation alone must not inflate the verified edit count on
---     composite challenges. Real keystrokes fire CursorMoved; the verifier
---     counts edits from the replayed buffer change, not from cursor motion.
+-- 5b. Report verified keys and marks without an edit-count metric.
 util.invoke("find_diw_combo")
-ok("edits_nav_no_inflate", solve("find_diw_combo") and has(snap(), "Run verified%."))
+ok("verified_metrics", solve("find_diw_combo") and has(snap(), "Keys: 5")
+  and has(snap(), "Marks:") and not has(snap(), "Edits:"))
 press("q")
 
--- 5c. insert-mode edits are counted as local effort.
+-- 5c. Insert-mode changes include the return to Normal mode.
 util.invoke("find_ciw_combo")
-ok("insert_mode_edits_counted", solve("find_ciw_combo") and has(snap(), "Run verified%."))
+ok("insert_mode_verified_keys", solve("find_ciw_combo") and has(snap(), "Keys: " .. util.describe("find_ciw_combo").par))
 press("q")
 
 -- 6. mid-challenge escape from a fresh challenge (recovery)
