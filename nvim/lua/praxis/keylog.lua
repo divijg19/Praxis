@@ -23,6 +23,7 @@ function M.start(buf)
     table.insert(keys, typed)
   end, ns)
   return {
+    input_count = function() return #keys end,
     stop = function()
       vim.on_key(nil, ns)
       return { keys = keys, tainted = tainted }

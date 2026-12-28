@@ -135,11 +135,10 @@ press("q")
 -- mapping must not alter the challenge buffer.
 util.invoke("find_diw_combo")
 local preview = util.hint("find_diw_combo", 1, true) or {}
-ok("hint_preview", table.concat(preview, " "):find("costs") ~= nil
-  and not table.concat(preview, " "):find("A word can be selected", 1, true))
+ok("hint_preview", preview.cost == 1 and preview.text == nil)
 local revealed = util.hint("find_diw_combo", 1, false) or {}
-ok("hint_reveal", table.concat(revealed, " "):find("A word can be selected", 1, true) ~= nil
-  and vim.fn.maparg("<Leader>h", "n", false, true) ~= "")
+ok("hint_reveal", has(revealed.text or "", "A word can be selected")
+  and vim.fn.maparg("<Leader>h", "n") ~= "")
 local hinted_desc = util.describe("find_diw_combo")
 ok("hint_solve_par", solve("find_diw_combo") and has(snap(), "Keys: " .. hinted_desc.par))
 press("r")
@@ -205,12 +204,98 @@ local function mapped(keys)
 end
 
 do
+  local hint, echo = util.hint, vim.api.nvim_echo
+  local message, calls, failure = "", "", nil
+  vim.api.nvim_echo = function(parts) message = parts[1][1] end
+  util.hint = function(id, level, preview)
+    calls = calls .. (preview and "P" or "R") .. level
+    if failure == "missing" then return nil end
+    if failure == "empty" then return {} end
+    if failure == "lost" then
+      local result = hint(id, level, preview)
+      result.text = nil
+      return result
+    end
+    if failure then
+      local result = { level = 1, count = 2, cost = 1, total_cost = 1 }
+      result[failure] = 9
+      return result
+    end
+    return hint(id, level, preview)
+  end
+  local function tap() mapped("<Leader>h") end
+  local function progress() return table.concat(util.systemlist({ "stats", "--json" }), "") end
+  util.invoke("find_diw_combo")
+  local before = progress()
+  for _, kind in ipairs({ "missing", "empty", "level", "count", "cost", "total_cost", "text" }) do
+    failure, calls = kind, ""
+    tap()
+    ok(kind .. "_preview_feedback", has(message, "Could not preview"))
+    failure = nil
+    tap()
+    ok(kind .. "_requires_preview", calls == "P1P1" and has(message, "total %+1") and has(message, "<leader>h: reveal"))
+    failure = kind
+    tap()
+    ok(kind .. "_reveal_feedback", calls == "P1P1R1" and has(message, "Could not confirm"))
+  end
+  failure, calls = nil, ""
+  tap()
+  mapped("l")
+  tap()
+  ok("editing_cancels_preview", calls == "P1P1" and before == progress())
+  mapped("<Leader>r")
+  tap()
+  ok("retry_cancels_preview", calls == "P1P1P1")
+  vim.cmd("split")
+  vim.cmd("close")
+  tap()
+  ok("interruption_blocks_hint", calls == "P1P1P1")
+  mapped("<Leader>r")
+  calls = ""
+  tap()
+  failure = "lost"
+  tap()
+  ok("lost_reveal_after_save", has(message, "Cost may be saved") and progress():find('"find_diw_combo":1', 1, true))
+  failure = nil
+  calls = ""
+  tap()
+  tap()
+  ok("confirmed_first_hint", calls == "P1R1" and has(message, "A word can be selected"))
+  tap()
+  ok("second_hint_preview", has(message, "%+2") and has(message, "total %+3"))
+  tap()
+  tap()
+  ok("hint_exhausted", calls == "P1R1P2R2" and has(message, "All 2 hints revealed. Total cost: %+3")
+    and progress():find('"find_diw_combo":2', 1, true))
+  mapped("fddiw")
+  vim.cmd("doautocmd TextChanged")
+  tap()
+  ok("hint_cost_and_capture", calls == "P1R1P2R2" and has(snap(), "Keys: 5") and has(snap(), "Hints: %+3")
+    and has(snap(), "Marks: %*%-%-"))
+  mapped("r")
+  calls = ""
+  tap()
+  mapped("fddiw")
+  vim.cmd("doautocmd TextChanged")
+  tap()
+  ok("preview_only_solve", calls == "P1" and has(snap(), "Marks: %*%*%*") and not has(snap(), "Hints:"))
+  util.invoke("trial_find_delete")
+  calls = ""
+  for _ = 1, 7 do tap() end
+  ok("trial_hint_ladder", calls == "P1R1P2R2P3R3" and has(message, "All 3 hints revealed. Total cost: %+6"))
+  mapped("<Leader>r")
+  util.hint, vim.api.nvim_echo = hint, echo
+  press("q")
+end
+
+do
   local send, start, echo = util.send, util.praxis, vim.api.nvim_echo
   local prompt
   vim.api.nvim_echo = function(parts) prompt = parts[1][1] end
   util.invoke("grid_rush")
   vim.api.nvim_echo = echo
   ok("active_controls", has(prompt, "Retry") and not has(prompt, "Continue") and not has(prompt, "Hint"))
+  ok("tutorial_no_hint_mapping", vim.fn.maparg("<Leader>h", "n") == "")
   local function reach_target()
     vim.api.nvim_feedkeys("jllllll", "ntx", false)
     vim.cmd("doautocmd CursorMoved")

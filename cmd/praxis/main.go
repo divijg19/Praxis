@@ -103,13 +103,21 @@ func main() {
 		}
 		start(os.Args[2])
 	case "hint":
-		if len(os.Args) != 4 && len(os.Args) != 5 {
-			usage("praxis hint <id> <level> [--preview]")
+		if len(os.Args) < 4 {
+			usage(hintUsage)
 		}
-		if len(os.Args) == 5 && os.Args[4] != "--preview" {
-			usage("praxis hint <id> <level> [--preview]")
+		var preview, structured bool
+		for _, arg := range os.Args[4:] {
+			switch {
+			case arg == "--preview" && !preview:
+				preview = true
+			case arg == "--json" && !structured:
+				structured = true
+			default:
+				usage(hintUsage)
+			}
 		}
-		hint(os.Args[2], os.Args[3], len(os.Args) == 5)
+		hint(os.Args[2], os.Args[3], preview, structured)
 	case "complete":
 		if len(os.Args) != 3 {
 			usage("praxis complete <id>")
@@ -200,7 +208,7 @@ func help() {
 	fmt.Println("Practice:")
 	fmt.Println("  praxis complete <id>   (reads a verified key log on stdin)")
 	fmt.Println("  praxis verify <id>     (replay only, no progress write)")
-	fmt.Println("  praxis hint <id> <level> [--preview]")
+	fmt.Println("  " + hintUsage)
 	fmt.Println("  praxis round <seed> [--count N] [--json]")
 	fmt.Println()
 	fmt.Println("Track:")
@@ -227,26 +235,46 @@ func hintCostFor(id string, p stats.Progress) int {
 	return content.HintCostThrough(id, stats.RevealedHintLevel(p, id))
 }
 
-func hint(id, levelArg string, preview bool) {
+const hintUsage = "praxis hint <id> <level> [--preview] [--json]"
+
+type hintResponse struct {
+	Level     int    `json:"level"`
+	Count     int    `json:"count"`
+	Cost      int    `json:"cost"`
+	TotalCost int    `json:"total_cost"`
+	Text      string `json:"text,omitempty"`
+}
+
+func hint(id, levelArg string, preview, structured bool) {
 	if !content.Exists(id) {
 		unknown(id)
 	}
 	level, err := strconv.Atoi(levelArg)
 	if err != nil || level < 1 || level > content.HintCount(id) {
-		usage("praxis hint <id> <level> [--preview]")
+		usage(hintUsage)
 	}
-	text := content.HintText(id, level)
-	cost := content.HintCostThrough(id, level)
-	if preview {
-		fmt.Printf("Hint %d of %d costs +%d key-equivalents (total +%d).\n", level, content.HintCount(id), content.HintCost(id, level), cost)
-		return
+	out := hintResponse{
+		Level: level, Count: content.HintCount(id),
+		Cost: content.HintCost(id, level), TotalCost: content.HintCostThrough(id, level),
 	}
-	mutateOrFail(func(p *stats.Progress) error {
-		stats.RevealHint(p, id, level)
-		return nil
-	})
-	fmt.Println(text)
-	fmt.Printf("Cost: +%d key-equivalents (total +%d).\n", content.HintCost(id, level), cost)
+	if !preview {
+		mutateOrFail(func(p *stats.Progress) error {
+			stats.RevealHint(p, id, level)
+			return nil
+		})
+		out.Text = content.HintText(id, level)
+	}
+	if structured {
+		if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+			fmt.Fprintln(os.Stderr, "hint failed:", err)
+			os.Exit(1)
+		}
+	} else if preview {
+		fmt.Printf("Hint %d of %d costs +%d key-equivalents (total +%d).\n", level, out.Count, out.Cost, out.TotalCost)
+	} else {
+		fmt.Println(out.Text)
+		fmt.Printf("Cost: +%d key-equivalents (total +%d).\n", out.Cost, out.TotalCost)
+	}
 }
 
 func trace(id string) {

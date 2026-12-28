@@ -51,5 +51,9 @@ their only hint.
 - Previewing a rung is inert and shows only its cost. Revealing it persists the
   highest rung reached in `progress.json`; that persisted state is the single
   authority for `H`. Clients cannot supply `hint_cost`, `hint_level`, or marks.
+- In Neovim, two consecutive `<leader>h` presses preview and confirm one
+  rung. Intervening typed input cancels confirmation. Hint controls do not
+  count toward verified keys. A missing reveal response can leave the cost
+  persisted; a new preview is required before trying the same rung again.
 - `praxis start` clears revealed hints, so every retry is a clean attempt. A
   revealed hint never changes a previously recorded event or mark.

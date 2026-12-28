@@ -45,11 +45,12 @@ end
 
 -- Preview a hint (cost only) or reveal it. Reveal persists the rung in progress.
 function M.hint(id, level, preview)
-  local args = { M.bin(), "hint", id, tostring(level) }
+  local args = { M.bin(), "hint", id, tostring(level), "--json" }
   if preview then table.insert(args, "--preview") end
-  local out = vim.fn.systemlist(args)
+  local out = vim.fn.system(args)
   if vim.v.shell_error ~= 0 then return nil end
-  return out
+  local ok, result = pcall(vim.fn.json_decode, out)
+  if ok and type(result) == "table" then return result end
 end
 
 -- Byte-exact buffer comparison shared by the product validator and replay.

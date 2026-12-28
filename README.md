@@ -71,6 +71,10 @@ deterministic mix of existing challenges; it is an ungated view, not saved state
 
 ## Verify
 
+Contributors can use [XMake](https://xmake.io/) 3.1.3 for development tasks
+(`xmake --help`, `xmake test`, `xmake verify`). See [Testing](docs/TESTING.md)
+for setup. Installation and direct Go commands work without XMake.
+
 ```bash
 go run ./tools/verify
 ```
