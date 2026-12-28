@@ -28,33 +28,25 @@ func banner() {
 	fmt.Println("Mastery through practice.")
 }
 
-func corruptProgress() {
-	fmt.Fprintln(os.Stderr, "praxis: progress file is corrupt")
-	fmt.Println("Your Praxis progress is corrupted.")
-	fmt.Println("A backup was saved next to it. Run `praxis reset` to start fresh.")
+func progressError(action string, err error) {
+	fmt.Fprintf(os.Stderr, "praxis: could not %s progress: %v\n", action, err)
+	if errors.Is(err, stats.ErrCorrupt) || errors.Is(err, stats.ErrInvalidStats) || errors.Is(err, stats.ErrUnsupported) {
+		fmt.Fprintln(os.Stderr, "Copy progress.json somewhere safe before using `praxis reset`. Reset deletes progress and its backup.")
+	}
+	os.Exit(1)
 }
 
 func loadOrFail() stats.Progress {
 	p, err := stats.Load()
 	if err != nil {
-		if errors.Is(err, stats.ErrCorrupt) || errors.Is(err, stats.ErrInvalidStats) {
-			corruptProgress()
-		} else {
-			fmt.Fprintln(os.Stderr, "praxis: could not read progress:", err)
-		}
-		os.Exit(1)
+		progressError("read", err)
 	}
 	return p
 }
 
 func mutateOrFail(fn func(*stats.Progress) error) {
 	if err := stats.Mutate(fn); err != nil {
-		if errors.Is(err, stats.ErrCorrupt) || errors.Is(err, stats.ErrInvalidStats) {
-			corruptProgress()
-		} else {
-			fmt.Fprintln(os.Stderr, "praxis: could not update progress:", err)
-		}
-		os.Exit(1)
+		progressError("update", err)
 	}
 }
 
@@ -417,7 +409,7 @@ func next() {
 
 func reset(confirmed bool) {
 	if !confirmed {
-		fmt.Print("This will erase all Praxis progress.\n\nType RESET to continue: ")
+		fmt.Print("This will erase all Praxis progress and its recovery backup.\n\nType RESET to continue: ")
 		var input string
 		if _, err := fmt.Scanln(&input); err != nil || input != "RESET" {
 			fmt.Println("Reset cancelled.")

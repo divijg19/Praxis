@@ -10,16 +10,15 @@ end
 
 function M.open()
   local ui = require('praxis.ui')
-  local next_lines = util.systemlist({ "next" })
-  local stats_lines = util.systemlist({ "stats" })
+  local next_lines, problem = util.systemlist({ "next" })
+  local stats_lines
+  if next_lines then stats_lines, problem = util.systemlist({ "stats" }) end
 
   if not next_lines or not stats_lines or #stats_lines == 0 then
-    ui.recovery("Praxis couldn't read your progress.", {
-      "The command may be missing, or your progress file may be corrupt or from",
-      "an unsupported version. Run `praxis reset` to start fresh.",
-      "",
-      "[Enter] or [q] Back.",
-    })
+    local lines = problem or {}
+    if #lines == 0 then table.insert(lines, "Run `praxis stats` in a terminal for details.") end
+    vim.list_extend(lines, { "", "[Enter] or [q] Back." })
+    ui.recovery("Praxis couldn't read your progress.", lines)
     return
   end
 

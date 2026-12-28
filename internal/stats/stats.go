@@ -15,6 +15,7 @@ import (
 
 var (
 	ErrCorrupt      = errors.New("corrupt progress file")
+	ErrUnsupported  = errors.New("unsupported progress format")
 	ErrInvalidStats = errors.New("invalid progress values")
 	ErrUnverified   = errors.New("completion was not verified")
 )
@@ -110,7 +111,7 @@ func decodeProgress(data []byte) (Progress, error) {
 		return empty(), fmt.Errorf("%w: %v", ErrCorrupt, err)
 	}
 	if p.Format != currentFormat {
-		return empty(), fmt.Errorf("%w: format %d (supported: %d)", ErrCorrupt, p.Format, currentFormat)
+		return empty(), fmt.Errorf("%w %d (supported: %d)", ErrUnsupported, p.Format, currentFormat)
 	}
 	if p.Entries == nil {
 		p.Entries = make(map[string]Stats)
@@ -153,14 +154,33 @@ func Load() (Progress, error) {
 	if err == nil {
 		return p, nil
 	}
-	if errors.Is(err, ErrCorrupt) || errors.Is(err, ErrInvalidStats) {
-		backup := path() + ".corrupt"
-		if backupErr := os.WriteFile(backup, data, 0o600); backupErr != nil {
-			return empty(), fmt.Errorf("%w; backup could not be saved: %v", err, backupErr)
+	backup := path() + ".corrupt"
+	if backupErr := saveBackup(backup, data); backupErr != nil {
+		if os.IsExist(backupErr) {
+			return empty(), fmt.Errorf("%w; no new backup saved: %s already exists", err, backup)
 		}
-		return empty(), fmt.Errorf("%w; backup saved to %s", err, backup)
+		return empty(), fmt.Errorf("%w; backup could not be saved: %v", err, backupErr)
 	}
-	return empty(), err
+	return empty(), fmt.Errorf("%w; backup saved to %s", err, backup)
+}
+
+// A later read of different invalid data must never replace the first copy.
+func saveBackup(name string, data []byte) error {
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(name)
+	}
+	return err
 }
 
 // Save writes progress atomically and durably.
@@ -221,7 +241,18 @@ func Reset() error {
 		return err
 	}
 	defer unlock()
-	for _, p := range []string{path(), path() + ".corrupt"} {
+	// Refuse unexpected directories before deleting either file.
+	files := []string{path(), path() + ".corrupt"}
+	for _, p := range files {
+		info, err := os.Lstat(p)
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err == nil && info.IsDir() {
+			return fmt.Errorf("refusing to reset directory %s", p)
+		}
+	}
+	for _, p := range files {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			return err
 		}
