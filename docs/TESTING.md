@@ -76,8 +76,12 @@ PRAXIS_DEV=1 nvim --headless -u NONE -l tools/replay/replay.lua
 
 ## Learner Journey
 
-Injected completion responses cover rejected, lost and malformed verdicts,
-duplicate goal events and failed retries. Real solves exercise recovery and Continue.
+`xmake test-lua` discovers `tools/lua/*_test.lua` in filename order. Each
+file runs in a new Neovim with private progress, production commands and a
+fresh plugin. `run.lua` supplies `check`, `press` and `screen`, rejects empty
+files and checks listener and window cleanup. Injected completion responses
+cover rejected, lost and malformed verdicts, duplicate goal events and failed
+retries. Real solves exercise recovery and Continue.
 
 Executes the real product, namely `:praxis`, `:praxis <id>`, and real keystrokes, from first launch to completion and back. It validates recovery paths, voice, and navigation. It runs inside `go run ./tools/verify` as one command covering all five test categories.
 
@@ -124,6 +128,7 @@ tests and a native package startup check. For focused integration checks:
 | Task | `go run ./tools/verify --suite=…` |
 |---|---|
 | `xmake test-plugin` | `plugin` (native package startup) |
+| `xmake test-lua` | `lua` (isolated frontend tests) |
 | `xmake test-replay` | `replay` (canonical solutions) |
 | `xmake test-journey` | `journey` (learner paths and typed solutions) |
 | `xmake test-integration` | `integration` (all integration suites sharing one temporary binary) |
