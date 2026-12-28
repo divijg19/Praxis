@@ -209,20 +209,10 @@ function M.open(id)
     end,
   })
 
-  vim.api.nvim_create_autocmd("TextChanged", {
+  vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave" }, {
     buffer = buf,
     callback = function()
-      if state.done then return end
-      if state.verify == "buffer" or state.verify == "composite" then
-        check_buffer()
-      end
-    end,
-  })
-
-  vim.api.nvim_create_autocmd("TextChangedI", {
-    buffer = buf,
-    callback = function()
-      if state.done then return end
+      if state.done or vim.fn.mode(1) ~= "n" then return end
       if state.verify == "buffer" or state.verify == "composite" then
         check_buffer()
       end

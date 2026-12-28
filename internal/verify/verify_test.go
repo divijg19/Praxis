@@ -22,7 +22,21 @@ func TestCanonicalTracesVerifyInCleanNeovim(t *testing.T) {
 		}
 		if !result.Verified {
 			t.Errorf("%s: canonical trace did not verify: %s; final=%v", id, result.Reason, result.FinalLines)
+		} else if result.Keys != content.ParFor(id) || result.Keys != result.Par {
+			t.Errorf("%s: first verified prefix %d, par %d", id, result.Keys, result.Par)
 		}
+	}
+}
+
+func TestChangeRequiresNormalMode(t *testing.T) {
+	keys := []string{"c", "i", "w", "b", "a", "r"}
+	incomplete, err := Run("change_word_hunter", Input{Keys: keys})
+	if err != nil || incomplete.Verified {
+		t.Fatalf("unfinished change: %+v, %v", incomplete, err)
+	}
+	finished, err := Run("change_word_hunter", Input{Keys: append(keys, "<Esc>", "l")})
+	if err != nil || !finished.Verified || finished.Keys != len(keys)+1 {
+		t.Fatalf("finished change: %+v, %v", finished, err)
 	}
 }
 

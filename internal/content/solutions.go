@@ -24,7 +24,7 @@ var traces = map[string]Trace{
 	"sentence_hunter":     {StartRow: 3, StartCol: 0, Keys: ")hh"},
 	"slash_hunter":        {StartRow: 3, StartCol: 0, Keys: "/★\r"},
 	"question_hunter":     {StartRow: 20, StartCol: 0, Keys: "?★\r"},
-	"repeat_hunter":       {StartRow: 3, StartCol: 4, Keys: "f★;"},
+	"repeat_hunter":       {StartRow: 3, StartCol: 0, Keys: "fx;l"},
 	"inner_paren_hunter":  {StartRow: 3, StartCol: 6, Keys: "di("},
 	"around_paren_hunter": {StartRow: 3, StartCol: 6, Keys: "da("},
 	"inner_quote_hunter":  {StartRow: 3, StartCol: 1, Keys: "di\""},

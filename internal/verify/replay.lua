@@ -9,6 +9,14 @@ local keys = vim.fn.json_decode(keys_file:read("*a"))
 keys_file:close()
 local out = vim.env.PRAXIS_VERIFY_OUT
 
+-- feedkeys("x") injects Escape on exhaustion in Insert mode. Observe the
+-- mode at a no-op marker before that happens; never credit an implicit exit.
+local marker = vim.api.nvim_replace_termcodes("<Ignore>", true, true, true)
+local end_mode
+vim.on_key(function(key)
+  if key == marker then end_mode = vim.fn.mode(1) end
+end)
+
 local function replay(prefix)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_set_option_value("buftype", "nofile", { buf = buf })
@@ -23,7 +31,9 @@ local function replay(prefix)
 
   local before = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
   -- One typeahead batch keeps Vim counts (`3l`, `2dd`) adjacent.
-  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(table.concat(prefix, ""), true, true, true), "x", true)
+  end_mode = nil
+  local input = vim.api.nvim_replace_termcodes(table.concat(prefix, ""), true, true, true)
+  vim.api.nvim_feedkeys(input .. marker, "nx", false)
   local after = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
   local edits = before == after and 0 or 1
 
@@ -39,7 +49,7 @@ local function replay(prefix)
     end
   else
     local expected = desc.result or {}
-    verified = #current == #expected
+    verified = end_mode == "n" and #current == #expected
     if verified then
       for i = 1, #current do
         if current[i] ~= expected[i] then

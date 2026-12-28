@@ -22,7 +22,9 @@ solution. It is recomputed by Go and included in `praxis describe` as `par`.
 2. A trace must start inside the challenge content and within the line's length.
 3. A trace must actually solve its challenge in a clean, config-free Neovim
    (`internal/verify` and `tools/replay/replay.lua`).
-4. Par must equal the replayed key count; `describe.par` must equal computed par.
+4. Par must equal the first successful prefix of the canonical trace, including
+   the return to Normal mode for editing challenges. `describe.par` must equal
+   computed par. Other solutions may reach the same goal with fewer keys.
 5. A trace must use the concept it claims to teach where that concept is a Vim
    command (e.g. a text-object lesson must use `di(` / `ci"`, not `f` alone).
 
@@ -35,4 +37,6 @@ Keys and edits are different and must never be compared directly:
 - **Verified keys** are the shortest key prefix that reached the goal in clean
   Neovim. No separate edit budget exists.
 
-The result card always labels both.
+Internal expansions of commands such as `x` and `.` add no typed keys.
+Replay must reach the goal from the captured input alone. Training and Trial
+result cards show both verified keys and par; Tutorial cards omit metrics.
