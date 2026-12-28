@@ -135,9 +135,9 @@ func All() []challenge.Challenge {
 			Verify: challenge.VerifyCursor,
 			Target: "★",
 			Content: []string{
-				"Use ; to repeat your last find and reach the next star.",
+				"Find x with fx, repeat with ;, then move right to the star.",
 				"",
-				"★  ★  ★  ★  ★  ★  ★  ★  ★",
+				"start ---- x -------- x★",
 			},
 			Layer: challenge.LayerTutorial,
 		},

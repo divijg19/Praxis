@@ -261,7 +261,9 @@ Where:
 
 **Rule:** Edit the buffer content to exactly match `Result`.
 
-Buffer is set to `Content` with `modifiable=true`. A `TextChanged` autocommand fires on Normal mode edits and a `TextChangedI` autocommand fires on Insert mode edits; both are informational; the verifier owns the result. `check_buffer()` compares every line of the current buffer against `Result` using byte-exact string equality. On match: sets `state.done = true`, echoes success.
+Buffer is set to `Content` with `modifiable=true`. `TextChanged` and `InsertLeave`
+trigger a byte-exact comparison with `Result` in Normal mode. A match starts
+verification; only clean replay can confirm the completion.
 
 **Used by:** 22 challenges (editing, text objects, registers).
 
@@ -309,7 +311,8 @@ Behaviorally identical to the buffer validator (byte-exact comparison via `check
 
 ### Autocommand Dispatching
 
-The Lua frontend only attaches `CursorMoved` for cursor challenges. Buffer challenges use `TextChanged` + `TextChangedI` instead. Handled by checking `state.verify` when setting up autocommands.
+Cursor challenges use `CursorMoved`. Buffer challenges use `TextChanged` and
+`InsertLeave`. Each handler checks the challenge's verification type.
 
 ### Contract Enforcement
 

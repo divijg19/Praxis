@@ -50,7 +50,9 @@ for _, id in ipairs(all_ids) do
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, d.content)
   vim.api.nvim_set_option_value("modifiable", d.verify ~= "cursor", { buf = buf })
   vim.api.nvim_win_set_cursor(0, { row, col })
-  vim.api.nvim_feedkeys(tr.keys, "x", true)
+  local capture = require("praxis.keylog").start(buf)
+  vim.api.nvim_feedkeys(tr.keys, "ntx", true)
+  local recorded = capture.stop()
 
   local key_count = vim.fn.strchars(tr.keys)
   local solved = false
@@ -66,7 +68,10 @@ for _, id in ipairs(all_ids) do
     solved = util.check_buffer(buf, d.result)
   end
 
-  if d.layer == "Trial" and (type(d.derived_from) ~= "table" or #d.derived_from == 0) then
+  if recorded.tainted or #recorded.keys ~= key_count or table.concat(recorded.keys) ~= tr.keys then
+    print("FAIL " .. id .. ": typed input did not round-trip through capture")
+    results[id] = "FAIL"
+  elseif d.layer == "Trial" and (type(d.derived_from) ~= "table" or #d.derived_from == 0) then
     print("FAIL " .. id .. ": missing derived_from")
     results[id] = "FAIL"
   elseif d.par and d.par ~= key_count then

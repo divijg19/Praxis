@@ -2,9 +2,8 @@ local M = {}
 
 -- Captures physical keys while a challenge is active. Since Neovim 0.11 the
 -- second on_key argument is the raw typed string (not a boolean); an empty
--- string means synthetic input. Synthetic keys are allowed only in the dev
--- harness. UI mapping events are filtered so hint/retry keys never reach the
--- verifier.
+-- string includes internal expansions of normal commands such as x and dot.
+-- Only typed input goes to clean replay, which must solve the goal on its own.
 function M.start(buf)
   local win = vim.api.nvim_get_current_win()
   local ns = vim.api.nvim_create_namespace("praxis_keylog")
@@ -19,15 +18,8 @@ function M.start(buf)
       return
     end
     if typed == reveal or typed == retry or key == reveal or key == retry then return end
-    if typed == false or typed == "" or typed == nil then
-      if vim.env.PRAXIS_DEV == "1" then
-        table.insert(keys, key)
-      else
-        tainted = true
-      end
-      return
-    end
-    table.insert(keys, key)
+    if not typed or typed == "" then return end
+    table.insert(keys, typed)
   end, ns)
   return {
     stop = function()

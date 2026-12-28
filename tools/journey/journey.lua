@@ -50,7 +50,7 @@ local function solve(id)
   local line = d.content[row] or ""
   local col = math.max(0, math.min(tr.start_col, #line))
   vim.api.nvim_win_set_cursor(0, { row, col })
-  vim.api.nvim_feedkeys(tr.keys, "x", true)
+  vim.api.nvim_feedkeys(tr.keys, "ntx", true)
   if d.verify == "cursor" then
     vim.cmd("doautocmd CursorMoved")
   else
@@ -291,6 +291,25 @@ end
 -- 7. invalid challenge id -> recovery screen, not Lua error
 util.invoke("does_not_exist")
 ok("invalid_id_recovery", has(snap(), "That challenge doesn't exist%."))
+
+-- Only trace lookup needs development privileges. Run all traces through
+-- the live mappings, capture, verification and persistence path as a learner.
+local traces = {}
+for _, id in ipairs(catalog_ids) do
+  traces[id] = assert(trace(id))
+end
+vim.env.PRAXIS_DEV = nil
+for _, id in ipairs(catalog_ids) do
+  util.invoke(id)
+  local d = util.describe(id)
+  vim.api.nvim_feedkeys(traces[id].keys, "mtx", true)
+  vim.cmd(d.verify == "cursor" and "doautocmd CursorMoved" or "doautocmd TextChanged")
+  local progress = vim.fn.json_decode(table.concat(util.systemlist({ "stats", "--json" }), "\n"))
+  local last = progress.events[#progress.events]
+  ok("typed_" .. id, has(snap(), "Run verified%.") and last.id == id and last.keys == d.par)
+end
+vim.env.PRAXIS_DEV = dev
+vim.fn.system({ bin, "reset", "--yes" })
 
 -- 7b. completing Core produces the Training transition message.
 -- Core IDs come from the CLI so the harness cannot drift from the catalog.

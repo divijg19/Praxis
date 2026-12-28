@@ -163,10 +163,10 @@ The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('pr
 - Set up autocmds for validation:
   - `CursorMoved`: cursor challenges (target reached check)
   - `TextChanged`: buffer challenges (buffer matches result)
-  - `TextChangedI`: buffer challenges (Insert mode edits)
+   - `InsertLeave`: check the final edit after returning to Normal mode
 - Checks `state.verify` to decide which autocmd behavior to enable:
   - `"cursor"` → modifiable=false, CursorMoved listener, target check
-  - `"buffer"` → modifiable=true, TextChanged + TextChangedI listeners, buffer comparison via `check_buffer()`
+   - `"buffer"` → modifiable=true, TextChanged + InsertLeave listeners, Normal-mode buffer comparison via `check_buffer()`
    - `"composite"` → same as buffer; success is decided by clean replay
 - Uses `byte_to_char()` normalization for multi-byte content:
 
@@ -196,7 +196,7 @@ is visible at a time. The loop:
 1. `:praxis [<id>]` (or onboarding `s` / hub `<CR>`) → `challenge.open(id)`.
 2. `challenge.open` fetches the description from the `praxis` CLI, renders
    `content`, and arms an autocmd: `CursorMoved` for cursor challenges,
-   or `TextChanged` / `TextChangedI` for buffer / composite challenges.
+   or `TextChanged` / `InsertLeave` for buffer / composite challenges.
 3. `vim.on_key` captures input in the active challenge buffer and window.
    Leaving either ends the attempt. Returning offers retry or back without
    recording more input. On a goal match, capture stops.
