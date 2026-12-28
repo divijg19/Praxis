@@ -140,7 +140,9 @@ Trials declare the Training challenges they derive from:
 | trial_delete_choice | find_diw_combo, find_daw_combo | diw vs daw |
 | trial_repeat_choice | dw_dot_combo, ciw_dot_combo | . vs re-execute |
 
-Enforced by `TestTrialIntegrity` (all targets exist) and `TestDerivedFromAcyclic` (no cycles).
+Enforced by `TestTrialIntegrity` (distinct Training parents) and
+`TestDerivedFromAcyclic` (no cycles). `TestCompositePrerequisitesCovered`
+checks each authored composition against Tutorial coverage and the trace.
 
 ## Neovim Frontend (Lua)
 

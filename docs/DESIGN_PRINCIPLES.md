@@ -34,6 +34,12 @@ Tutorial → Training → Trial
 
 Every Trial declares its Training prerequisites via `derived_from`. This invariant is checked by the test suite to ensure the curriculum remains coherent.
 
+`TestCompositePrerequisitesCovered` inventories the operations in each
+Training and Trial trace, including supporting motions, repeat and placement.
+Each must have Tutorial coverage. The line-yank lesson also teaches `p`;
+the named-register lesson teaches `$`. The inventory checks authored examples
+only. Learners may reach the same goal by other means.
+
 ---
 
 ## 3. Core Tutorial
@@ -42,7 +48,9 @@ Core Tutorial is the minimal set of challenges required for learner independence
 
 - **Mandatory** — must be completed before Training or Trial progression is meaningful.
 - **Frozen** — the set of 11 Core challenges is stable. Changes require a recorded decision and semantic invariants, not a numeric count test.
-- **Dependency-complete** — every concept referenced by Training or Trial is taught in Tutorial before it is composed.
+- **Dependency coverage** — Core and Additional Lessons together teach the
+  operations composed in Training and Trials. Published catalog order is
+  append-only; it does not guarantee that each prerequisite appears first.
 
 The contrast between Core and Optional Tutorial is a tier, not a separate mode. Optional challenges teach additional concepts without blocking progression.
 

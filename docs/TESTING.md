@@ -37,6 +37,8 @@ Curriculum-wide invariants. If these fail, the product is fundamentally broken:
 - unique challenge IDs
 - curriculum reachability (`praxis next` walks every challenge)
 - `DerivedFrom` acyclicity (no cycles)
+- distinct Training parents for each Trial, and Tutorial coverage of every
+  operation in the authored Training and Trial traces
 - every target and result exists
 - authored hints: ladder size/cost/text rules, no Tutorial hints, no trace or
   result leakage, and no hint text in serialized `Description`
@@ -45,7 +47,8 @@ Curriculum-wide invariants. If these fail, the product is fundamentally broken:
   exist, and no stale invocation name or retired command reference appears in
   docs or source
 
-Content invariants live in `internal/content/integrity_test.go`; documentation
+Content invariants live in `internal/content/integrity_test.go` and
+`internal/content/audit_test.go`; documentation
 guards live in `cmd/praxis/docs_guard_test.go`. Neither may be removed.
 
 ## Regression

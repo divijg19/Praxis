@@ -2,8 +2,10 @@ package content
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/divijg19/Praxis/internal/challenge"
 )
@@ -153,48 +155,125 @@ func TestCoreTutorialInvariants(t *testing.T) {
 	}
 }
 
-func conceptTaught(concept string, taught map[string]bool) bool {
-	if taught[concept] {
-		return true
+// H6b: account for each operation in the authored solution, including
+// supporting motions. This inventory never constrains learner solutions.
+func TestCompositePrerequisitesCovered(t *testing.T) {
+	steps := map[string][]string{
+		"find_diw_combo":        {"f", "diw"},
+		"find_daw_combo":        {"f", "daw"},
+		"find_di_paren_combo":   {"f", "di("},
+		"find_ca_quote_combo":   {"f", `ca"`},
+		"find_ciw_combo":        {"f", "ciw"},
+		"dw_dot_combo":          {"dw", "."},
+		"ciw_dot_combo":         {"ciw", "w", "."},
+		"yank_paste_combo":      {"yy", "j", "p"},
+		"dd_paste_combo":        {"j", "dd", "p"},
+		"dd_paste_before_combo": {"j", "dd", "P"},
+		"trial_find_delete":     {"f", "diw"},
+		"trial_find_change":     {`ci"`},
+		"trial_dot_repeat":      {"dw", ".", "."},
+		"trial_delete_choice":   {"w", "daw"},
+		"trial_repeat_choice":   {"$", "ciw", "j", "$", ".", "j", "$", "."},
 	}
-	for prefix := 1; prefix < len(concept); prefix++ {
-		operator, object := concept[:prefix], concept[prefix:]
-		if !taught[object] {
+	tutorialFor := map[string]string{}
+	for _, c := range All() {
+		if c.Layer == challenge.LayerTutorial {
+			concept := curriculum[c.ID].Concept
+			// A trailing period in prose is not a lesson on dot repeat.
+			if concept == "." || concept == "P" {
+				if len(c.Content) == 0 || !slices.Contains(strings.Fields(c.Content[0]), concept) {
+					t.Errorf("%s must name the %q command explicitly", c.ID, concept)
+				}
+			}
+			tutorialFor[concept] = c.ID
+		}
+	}
+	// These two commands are taught alongside the primary register concept.
+	for op, id := range map[string]string{"p": "yank_line_hunter", "$": "word_register_hunter"} {
+		lesson := byID[id]
+		if lesson.Layer != challenge.LayerTutorial || len(lesson.Content) == 0 ||
+			!slices.Contains(strings.Fields(lesson.Content[0]), op) {
+			t.Errorf("%s must teach and demonstrate %q", id, op)
+		}
+		tutorialFor[op] = id
+	}
+	for _, c := range All() {
+		if c.Layer == challenge.LayerTutorial {
 			continue
 		}
-		for c := range taught {
-			if strings.HasPrefix(c, operator) {
-				return true
+		ops, ok := steps[c.ID]
+		if !ok {
+			t.Errorf("%s has no composition inventory", c.ID)
+			continue
+		}
+		delete(steps, c.ID)
+		if c.Layer == challenge.LayerTraining && len(ops) < 2 {
+			t.Errorf("%s must compose at least two operations", c.ID)
+		}
+		for _, concept := range strings.Split(curriculum[c.ID].Concept, "/") {
+			if tutorialFor[concept] == "" {
+				t.Errorf("%s requires untaught concept %q", c.ID, concept)
+			}
+			if c.Layer == challenge.LayerTraining && !slices.Contains(ops, concept) {
+				t.Errorf("%s does not practice its declared concept %q", c.ID, concept)
 			}
 		}
+		for _, op := range ops {
+			if tutorialFor[op] == "" {
+				t.Errorf("%s requires untaught operation %q", c.ID, op)
+			} else if tr, ok := TraceFor(tutorialFor[op]); !ok || !strings.Contains(tr.Keys, op) {
+				t.Errorf("%s: no Tutorial trace demonstrates %q", c.ID, op)
+			}
+		}
+		tr, ok := TraceFor(c.ID)
+		if !ok || !matchesOperations(tr.Keys, ops) {
+			t.Errorf("%s: trace disagrees with declared operations %q", c.ID, ops)
+		}
 	}
-	return false
+	for id := range steps {
+		t.Errorf("stale composition inventory for %s", id)
+	}
 }
 
-// H6b: no composite challenge may require a concept absent from Tutorial.
-func TestCompositePrerequisitesCovered(t *testing.T) {
-	taught := make(map[string]bool)
-	for _, c := range All() {
-		if c.Layer != "Tutorial" {
-			continue
+// Match only the operand forms used by the catalog: a find takes one
+// character, and a change takes replacement text terminated by Escape.
+func matchesOperations(keys string, ops []string) bool {
+	for _, op := range ops {
+		var ok bool
+		keys, ok = strings.CutPrefix(keys, op)
+		if !ok {
+			return false
 		}
-		if m, ok := metadataFor(c.ID); ok {
-			taught[m.Concept] = true
+		switch op {
+		case "f":
+			_, size := utf8.DecodeRuneInString(keys)
+			if size == 0 {
+				return false
+			}
+			keys = keys[size:]
+		case "ciw", `ci"`, `ca"`:
+			_, keys, ok = strings.Cut(keys, "\x1b")
+			if !ok {
+				return false
+			}
 		}
 	}
-	for _, c := range All() {
-		if c.Layer != "Training" && c.Layer != "Trial" {
-			continue
-		}
-		m, ok := metadataFor(c.ID)
-		if !ok {
-			t.Errorf("%q has no curriculum metadata", c.ID)
-			continue
-		}
-		for _, concept := range strings.Split(m.Concept, "/") {
-			if !conceptTaught(concept, taught) {
-				t.Errorf("%s (%s) requires concept %q not taught in Tutorial", c.ID, c.Layer, concept)
-			}
+	return keys == ""
+}
+
+func TestCompositionInventoryRejectsDrift(t *testing.T) {
+	for _, tc := range []struct {
+		keys string
+		ops  []string
+	}{
+		{"dw.", []string{"dw"}},
+		{"jddP", []string{"j", "dd", "p"}},
+		{"f", []string{"f"}},
+		{"ciwhello", []string{"ciw"}},
+		{"ciwhello\x1bw.", []string{"ciw", "."}},
+	} {
+		if matchesOperations(tc.keys, tc.ops) {
+			t.Errorf("accepted %q as %q", tc.keys, tc.ops)
 		}
 	}
 }
