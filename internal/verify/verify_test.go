@@ -1,10 +1,30 @@
 package verify
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/divijg19/Praxis/internal/content"
 )
+
+func TestSinglePassReplayBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		id   string
+		keys []string
+		want int
+	}{
+		{"grid_rush", []string{"<Down>", "6", "<Right>", "h"}, 3},
+		{"delete_character_hunter", []string{"3", "l", "x", "u"}, 3},
+		{"grid_rush", strings.Split(strings.Repeat("lh", 4996)+"jllllllh", ""), 9999},
+		{"grid_rush", strings.Split(strings.Repeat("lh", 5000), ""), 0},
+		{"grid_rush", strings.Split(strings.Repeat("l", 10001), ""), 0},
+	} {
+		result, err := Run(tc.id, Input{Keys: tc.keys})
+		if err != nil || result.Keys != tc.want || result.Verified != (tc.want > 0) {
+			t.Errorf("%s (%d keys): want prefix %d, got %+v, %v", tc.id, len(tc.keys), tc.want, result, err)
+		}
+	}
+}
 
 func TestCanonicalTracesVerifyInCleanNeovim(t *testing.T) {
 	for _, id := range content.IDs() {

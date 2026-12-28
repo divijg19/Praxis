@@ -9,87 +9,52 @@ local keys = vim.fn.json_decode(keys_file:read("*a"))
 keys_file:close()
 local out = vim.env.PRAXIS_VERIFY_OUT
 
--- feedkeys("x") injects Escape on exhaustion in Insert mode. Observe the
--- mode at a no-op marker before that happens; never credit an implicit exit.
-local marker = vim.api.nvim_replace_termcodes("<Ignore>", true, true, true)
-local end_mode
-vim.on_key(function(key)
-  if key == marker then end_mode = vim.fn.mode(1) end
-end)
+local buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_set_current_buf(buf)
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, desc.content)
+vim.bo[buf].modifiable = desc.verify ~= "cursor"
+vim.api.nvim_win_set_cursor(0, { desc.start_row, desc.start_col })
 
-local function replay(prefix)
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_set_option_value("buftype", "nofile", { buf = buf })
-  vim.api.nvim_set_current_buf(buf)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, desc.content)
-  vim.api.nvim_set_option_value("modifiable", desc.verify ~= "cursor", { buf = buf })
-
-  local row = math.max(1, math.min(desc.start_row or 3, #desc.content))
-  local line = desc.content[row] or ""
-  local col = math.max(0, math.min(desc.start_col or 0, #line))
-  vim.api.nvim_win_set_cursor(0, { row, col })
-
-  local before = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-  -- One typeahead batch keeps Vim counts (`3l`, `2dd`) adjacent.
-  end_mode = nil
-  local input = vim.api.nvim_replace_termcodes(table.concat(prefix, ""), true, true, true)
-  vim.api.nvim_feedkeys(input .. marker, "nx", false)
-  local after = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-  local edits = before == after and 0 or 1
-
-  local current = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-  local verified = false
+local function solved()
+  if vim.api.nvim_get_current_buf() ~= buf or vim.fn.mode(1) ~= "n" then return false end
   if desc.verify == "cursor" then
     local r, byte_col = unpack(vim.api.nvim_win_get_cursor(0))
-    -- The product frontend never evaluates the instruction line (row 1).
-    if not (#desc.content > 1 and r == 1) then
-      local current_line = current[r] or ""
-      local char_col = vim.fn.strchars(string.sub(current_line, 1, byte_col))
-      verified = vim.fn.strcharpart(current_line, char_col, 1) == desc.target
-    end
-  else
-    local expected = desc.result or {}
-    verified = end_mode == "n" and #current == #expected
-    if verified then
-      for i = 1, #current do
-        if current[i] ~= expected[i] then
-          verified = false
-          break
-        end
-      end
-    end
+    if r == 1 then return false end
+    return vim.fn.strcharpart(vim.api.nvim_get_current_line():sub(byte_col + 1), 0, 1) == desc.target
   end
-  return verified, current, edits
+  return vim.api.nvim_buf_line_count(buf) == #desc.result
+    and vim.deep_equal(vim.api.nvim_buf_get_lines(buf, 0, -1, false), desc.result)
 end
 
-local verified = false
+local already = solved()
 local matched = 0
-local edit_count = 0
-local final_lines = {}
-local already, start_lines = replay({})
-final_lines = start_lines
-if already then
-  final_lines = start_lines
-else
-  for n = 1, #keys do
-    local prefix = {}
-    for i = 1, n do prefix[i] = keys[i] end
-    local ok, lines, edits = replay(prefix)
-    final_lines = lines
-    if ok then
-      verified = true
-      matched = n
-      edit_count = edits
-      break
+if not already then
+  -- on_key observes the state BEFORE the next typed key. A final no-op
+  -- observes the last key before feedkeys can inject an implicit Escape.
+  -- Replay once so registers, undo and repeat state belong to this run.
+  local marker = vim.api.nvim_replace_termcodes("<Ignore>", true, true, true)
+  local consumed = 0
+  local ns = vim.on_key(function(key, typed)
+    if matched > 0 then return "" end
+    if typed == "" then return end
+    if consumed > 0 and solved() then
+      matched = consumed
+      return ""
     end
-  end
+    if key ~= marker then consumed = consumed + 1 end
+  end)
+  local input = vim.api.nvim_replace_termcodes(table.concat(keys), true, true, true)
+  vim.api.nvim_feedkeys(input .. marker, "ntx", false)
+  vim.on_key(nil, ns)
 end
+local verified = matched > 0 and matched <= #keys
+local final_lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 
 local verdict = {
   verified = verified,
   reason = verified and "goal reached" or (already and "goal already satisfied at start" or "goal not reached"),
   keys = matched,
-  edits = edit_count,
+  edits = verified and not vim.deep_equal(desc.content, final_lines) and 1 or 0,
   par = desc.par or 0,
   final_lines = final_lines,
 }

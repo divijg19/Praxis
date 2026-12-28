@@ -32,11 +32,11 @@ type Result struct {
 	FinalLines []string `json:"final_lines,omitempty"`
 }
 
-// namedKeys is immutable and shared by every replay; keep it off the hot path.
-var namedKeys = map[string]string{
-	"<Esc>": "\x1b", "<CR>": "\r", "<BS>": "\x08", "<Tab>": "\t",
-	"<Left>": "\x1b[D", "<Right>": "\x1b[C", "<Up>": "\x1b[A", "<Down>": "\x1b[B",
-	"<Home>": "\x1b[H", "<End>": "\x1b[F", "<Del>": "\x1b[3~",
+// Neovim translates each allowed name to a single editor key.
+var namedKeys = map[string]bool{
+	"<Esc>": true, "<CR>": true, "<BS>": true, "<Tab>": true,
+	"<Left>": true, "<Right>": true, "<Up>": true, "<Down>": true,
+	"<Home>": true, "<End>": true, "<Del>": true,
 }
 
 func Run(id string, in Input) (Result, error) {
@@ -49,10 +49,8 @@ func Run(id string, in Input) (Result, error) {
 	if len(in.Keys) > 10000 {
 		return Result{Reason: "key log too large", Par: content.ParFor(id)}, nil
 	}
-	keys := make([]string, len(in.Keys))
-	for i, k := range in.Keys {
-		if normalized, ok := namedKeys[k]; ok {
-			keys[i] = normalized
+	for _, k := range in.Keys {
+		if namedKeys[k] {
 			continue
 		}
 		if k == "" || len(k) > 16 {
@@ -66,7 +64,6 @@ func Run(id string, in Input) (Result, error) {
 			(r[0] < 0x20 && r[0] != '\x1b' && r[0] != '\r' && r[0] != '\x08' && r[0] != '\t') {
 			return Result{Reason: "invalid key in log", Par: content.ParFor(id)}, nil
 		}
-		keys[i] = k
 	}
 	d, ok := content.DescriptionFor(id)
 	if !ok {
@@ -76,7 +73,7 @@ func Run(id string, in Input) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	keysJSON, err := json.Marshal(keys)
+	keysJSON, err := json.Marshal(in.Keys)
 	if err != nil {
 		return Result{}, err
 	}

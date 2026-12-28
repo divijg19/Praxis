@@ -19,6 +19,7 @@ function M.start(buf)
     end
     if typed == reveal or typed == retry or key == reveal or key == retry then return end
     if not typed or typed == "" then return end
+    if typed:byte(1) == 0x80 then typed = vim.fn.keytrans(typed) end
     table.insert(keys, typed)
   end, ns)
   return {
