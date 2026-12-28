@@ -20,16 +20,16 @@ var traces = map[string]Trace{
 	"find_hunter":         {StartRow: 3, StartCol: 0, Keys: "fz"},
 	"word_hunter":         {StartRow: 3, StartCol: 0, Keys: "5w"},
 	"line_hunter":         {StartRow: 3, StartCol: 0, Keys: "5j"},
-	"paren_hunter":        {StartRow: 3, StartCol: 0, Keys: "%l"},
-	"sentence_hunter":     {StartRow: 3, StartCol: 0, Keys: ")hh"},
+	"paren_hunter":        {StartRow: 3, StartCol: 0, Keys: "%"},
+	"sentence_hunter":     {StartRow: 3, StartCol: 0, Keys: ")"},
 	"slash_hunter":        {StartRow: 3, StartCol: 0, Keys: "/z\r"},
-	"question_hunter":     {StartRow: 20, StartCol: 0, Keys: "?★\r"},
+	"question_hunter":     {StartRow: 6, StartCol: 0, Keys: "?z\r"},
 	"repeat_hunter":       {StartRow: 3, StartCol: 0, Keys: "fx;l"},
 	"inner_paren_hunter":  {StartRow: 3, StartCol: 6, Keys: "di("},
 	"around_paren_hunter": {StartRow: 3, StartCol: 6, Keys: "da("},
 	"inner_quote_hunter":  {StartRow: 3, StartCol: 1, Keys: "di\""},
 	"around_quote_hunter": {StartRow: 3, StartCol: 1, Keys: "da\""},
-	"paragraph_hunter":    {StartRow: 3, StartCol: 0, Keys: "3}0"},
+	"paragraph_hunter":    {StartRow: 3, StartCol: 0, Keys: "}j"},
 	"utf8_cursor_hunter":  {StartRow: 3, StartCol: 0, Keys: "6l"},
 
 	// Tutorial — buffer
@@ -49,7 +49,7 @@ var traces = map[string]Trace{
 	"change_inner_paren_hunter":  {StartRow: 3, StartCol: 0, Keys: "6lci(hello\x1b"},
 	"change_inner_quote_hunter":  {StartRow: 3, StartCol: 0, Keys: "2lci\"hello\x1b"},
 	"yank_line_hunter":           {StartRow: 3, StartCol: 0, Keys: "yyp"},
-	"word_register_hunter":       {StartRow: 3, StartCol: 0, Keys: "\"aywA \x1b\"apx"},
+	"word_register_hunter":       {StartRow: 3, StartCol: 0, Keys: "\"ayiw$\"ap"},
 	"register_replace_hunter":    {StartRow: 3, StartCol: 0, Keys: "\"ayyjdd\"ap"},
 
 	// Training
