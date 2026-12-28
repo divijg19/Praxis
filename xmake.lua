@@ -32,7 +32,7 @@ go_task("certify", "Alias for verify.", {"run", "./tools/verify"})
 go_task("coverage", "Show Go statement coverage by package.", {"test", "-count=1", "-cover", "./..."})
 go_task("doctor", "Locate certification tools.", {"run", "./tools/verify", "--suite=doctor"})
 go_task("smoke", "Run Go tests and check plugin installation.", {"run", "./tools/verify", "--suite=smoke"})
-for _, suite in ipairs({"plugin", "replay", "journey", "integration"}) do
+for _, suite in ipairs({"plugin", "lua", "replay", "journey", "integration"}) do
     go_task("test-" .. suite, "Run the " .. suite .. " suite.", {"run", "./tools/verify", "--suite=" .. suite})
 end
 

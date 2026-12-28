@@ -133,8 +133,26 @@ func (v *verifier) checkInstall() error {
 	return v.runHarness(env, "nvim", "--headless", "-i", "NONE", "-n", "-c", "luafile tools/verify/install.lua", "-c", "cquit 1")
 }
 
+func (v *verifier) checkLua() error {
+	tests, err := filepath.Glob(filepath.Join(v.root, "tools", "lua", "*_test.lua"))
+	if err != nil || len(tests) == 0 {
+		return fmt.Errorf("cannot discover Lua tests under %s/tools/lua", v.root)
+	}
+	for _, test := range tests {
+		// A separate editor and progress directory per file isolate even failed overrides.
+		data := filepath.Join(v.dataDir, filepath.Base(test))
+		env := []string{"HOME=" + data, "XDG_DATA_HOME=" + data, "PATH=" + os.Getenv("PATH"),
+			"PRAXIS_BIN=" + filepath.Join(v.binDir, "praxis")}
+		if err := v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n",
+			"-l", "tools/lua/run.lua", test); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func selectSuites(name string) ([]string, error) {
-	integration := []string{"plugin", "replay", "journey"}
+	integration := []string{"plugin", "lua", "replay", "journey"}
 	switch name {
 	case "all", "doctor":
 		return append([]string{"quality", "unit"}, integration...), nil
@@ -207,6 +225,7 @@ func certify(name string) error {
 		{"unit", "go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
 		{"", "build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
 		{"plugin", "native package installation", v.checkInstall},
+		{"lua", "native Lua frontend tests", v.checkLua},
 		{"replay", "tools/replay/replay.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "replay", "replay.lua"))
 		}},
@@ -240,7 +259,7 @@ func certify(name string) error {
 }
 
 func main() {
-	suite := flag.String("suite", "all", "verification suite: all, doctor, smoke, integration, plugin, replay, journey")
+	suite := flag.String("suite", "all", "verification suite: all, doctor, smoke, integration, plugin, lua, replay, journey")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()
