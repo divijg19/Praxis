@@ -8,6 +8,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -132,15 +133,48 @@ func (v *verifier) checkInstall() error {
 	return v.runHarness(env, "nvim", "--headless", "-i", "NONE", "-n", "-c", "luafile tools/verify/install.lua", "-c", "cquit 1")
 }
 
-func certify() error {
+func selectSuites(name string) ([]string, error) {
+	integration := []string{"plugin", "replay", "journey"}
+	switch name {
+	case "all", "doctor":
+		return append([]string{"quality", "unit"}, integration...), nil
+	case "integration":
+		return integration, nil
+	case "smoke":
+		return []string{"unit", "plugin"}, nil
+	}
+	for _, suite := range integration {
+		if name == suite {
+			return []string{name}, nil
+		}
+	}
+	return nil, fmt.Errorf("unknown suite %q (choose all, doctor, smoke, integration or %s)", name, strings.Join(integration, ", "))
+}
+
+func certify(name string) error {
+	suites, err := selectSuites(name)
+	if err != nil {
+		return err
+	}
 	root, err := findRoot()
 	if err != nil {
 		return err
 	}
-	for _, tool := range []string{"go", "gofmt", "golangci-lint", "nvim"} {
-		if _, err := exec.LookPath(tool); err != nil {
+	tools := []string{"go", "nvim"}
+	if name == "all" || name == "doctor" {
+		tools = append(tools, "gofmt", "golangci-lint")
+	}
+	for _, tool := range tools {
+		path, err := exec.LookPath(tool)
+		if err != nil {
 			return fmt.Errorf("required tool %q not found on PATH: %w", tool, err)
 		}
+		if name == "doctor" {
+			fmt.Printf("%s: %s\n", tool, path)
+		}
+	}
+	if name == "doctor" {
+		return nil
 	}
 
 	tmp, err := os.MkdirTemp("", "praxis-verify-")
@@ -163,38 +197,62 @@ func certify() error {
 	env := harnessEnv(v.binDir, binPath, v.dataDir)
 
 	steps := []struct {
-		name string
-		run  func() error
+		suite, name string
+		run         func() error
 	}{
-		{"go build ./...", func() error { return v.run(nil, "go", "build", "./...") }},
-		{"go vet ./...", func() error { return v.run(nil, "go", "vet", "./...") }},
-		{"gofmt -l .", v.checkFormat},
-		{"golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
-		{"go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
-		{"build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
-		{"native package installation", v.checkInstall},
-		{"tools/replay/replay.lua", func() error {
+		{"quality", "go build ./...", func() error { return v.run(nil, "go", "build", "./...") }},
+		{"quality", "go vet ./...", func() error { return v.run(nil, "go", "vet", "./...") }},
+		{"quality", "gofmt -l .", v.checkFormat},
+		{"quality", "golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
+		{"unit", "go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
+		{"", "build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
+		{"plugin", "native package installation", v.checkInstall},
+		{"replay", "tools/replay/replay.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "replay", "replay.lua"))
 		}},
-		{"tools/journey/journey.lua", func() error {
+		{"journey", "tools/journey/journey.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "journey", "journey.lua"))
 		}},
 	}
 
+	selected := map[string]bool{"": true}
+	for _, suite := range suites {
+		selected[suite] = true
+	}
+	ran := make(map[string]bool)
 	for _, step := range steps {
+		if name != "all" && !selected[step.suite] {
+			continue
+		}
+		ran[step.suite] = true
 		fmt.Printf("=== %s ===\n", step.name)
 		if err := step.run(); err != nil {
 			return fmt.Errorf("%s: %w", step.name, err)
 		}
 		fmt.Println()
 	}
+	for _, suite := range suites {
+		if !ran[suite] {
+			return fmt.Errorf("no checks ran for %q", suite)
+		}
+	}
 	return nil
 }
 
 func main() {
-	if err := certify(); err != nil {
+	suite := flag.String("suite", "all", "verification suite: all, doctor, smoke, integration, plugin, replay, journey")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+	if err := certify(*suite); err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %v\n", err)
 		os.Exit(1)
 	}
-	fmt.Println("=== PRAXIS CERTIFIED: ALL CHECKS PASS ===")
+	if *suite == "all" {
+		fmt.Println("=== PRAXIS CERTIFIED: ALL CHECKS PASS ===")
+	} else {
+		fmt.Printf("=== PARTIAL CHECK: %s PASS ===\n", *suite)
+	}
 }

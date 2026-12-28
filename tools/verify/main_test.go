@@ -10,6 +10,23 @@ import (
 	"testing"
 )
 
+func TestSuiteSelection(t *testing.T) {
+	for name, want := range map[string]string{
+		"smoke": "unit plugin", "plugin": "plugin", "replay": "replay", "journey": "journey",
+		"integration": "plugin replay journey", "all": "quality unit plugin replay journey",
+	} {
+		got, err := selectSuites(name)
+		if err != nil || strings.Join(got, " ") != want {
+			t.Errorf("%q selected %v: %v", name, got, err)
+		}
+	}
+	for _, name := range []string{"", "jouney", "ALL"} {
+		if _, err := selectSuites(name); err == nil {
+			t.Errorf("accepted invalid suite %q", name)
+		}
+	}
+}
+
 // A broken describe path must fail certification rather than reporting 0/0 PASS.
 func TestReplayFailsWithBrokenBinary(t *testing.T) {
 	if runtime.GOOS == "windows" {
