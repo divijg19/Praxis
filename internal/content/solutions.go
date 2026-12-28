@@ -56,7 +56,7 @@ var traces = map[string]Trace{
 	"find_diw_combo":        {StartRow: 3, StartCol: 0, Keys: "fddiw"},
 	"find_daw_combo":        {StartRow: 3, StartCol: 0, Keys: "fddaw"},
 	"find_di_paren_combo":   {StartRow: 3, StartCol: 0, Keys: "f(di("},
-	"find_ca_quote_combo":   {StartRow: 3, StartCol: 0, Keys: "ca\"hello\x1b"},
+	"find_ca_quote_combo":   {StartRow: 3, StartCol: 0, Keys: "f\"ca\"hello\x1b"},
 	"find_ciw_combo":        {StartRow: 3, StartCol: 0, Keys: "fdciwhello\x1b"},
 	"dw_dot_combo":          {StartRow: 3, StartCol: 4, Keys: "dw."},
 	"ciw_dot_combo":         {StartRow: 3, StartCol: 0, Keys: "ciwhello\x1bw."},

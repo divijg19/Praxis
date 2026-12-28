@@ -165,7 +165,7 @@ press("q")
 
 -- 4. Training (composite): solve, then escape
 util.invoke("find_diw_combo")
-ok("training_open", has(snap(), "Use f{char} then diw to delete the word%."))
+ok("training_open", has(snap(), "diw.*keep both spaces%."))
 ok("training_solved", solve("find_diw_combo"))
 ok("training_result", has(snap(), "Run verified%."))
 press("q")

@@ -540,12 +540,12 @@ func All() []challenge.Challenge {
 			Name:   "Find + Delete Word",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use f{char} then diw to delete the word.",
+				"Use f to find d, then diw to remove 'delete' and keep both spaces.",
 				"",
 				"keep delete keep",
 			},
 			Result: []string{
-				"Use f{char} then diw to delete the word.",
+				"Use f to find d, then diw to remove 'delete' and keep both spaces.",
 				"",
 				"keep  keep",
 			},
@@ -560,12 +560,12 @@ func All() []challenge.Challenge {
 			Name:   "Find + Delete Around",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use f{char} then daw to delete around the word.",
+				"Use f to find d, then daw to remove 'delete' and leave one space.",
 				"",
 				"keep delete keep",
 			},
 			Result: []string{
-				"Use f{char} then daw to delete around the word.",
+				"Use f to find d, then daw to remove 'delete' and leave one space.",
 				"",
 				"keep keep",
 			},
@@ -580,12 +580,12 @@ func All() []challenge.Challenge {
 			Name:   "Find + Delete Inside",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use f{char} then di( to delete inside the parentheses.",
+				"Use f to find the opening parenthesis, then di( to clear the argument.",
 				"",
 				"func(remove)",
 			},
 			Result: []string{
-				"Use f{char} then di( to delete inside the parentheses.",
+				"Use f to find the opening parenthesis, then di( to clear the argument.",
 				"",
 				"func()",
 			},
@@ -600,19 +600,19 @@ func All() []challenge.Challenge {
 			Name:   "Find + Change Around",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use f{char} then ca\" to change around the quotes.",
+				"Use f to find the first quote, then ca\" to replace \"remove\" with hello.",
 				"",
-				"\"remove\"",
+				"label=\"remove\"",
 			},
 			Result: []string{
-				"Use f{char} then ca\" to change around the quotes.",
+				"Use f to find the first quote, then ca\" to replace \"remove\" with hello.",
 				"",
-				"hello",
+				"label=hello",
 			},
 			Layer: challenge.LayerTraining,
 			Hints: []challenge.Hint{
 				{Text: "Quotes define a region you can change around.", Cost: 1},
-				{Text: "Land on the quote before changing the surrounding region.", Cost: 2},
+				{Text: "Include both delimiters in the change and finish in Normal mode.", Cost: 2},
 			},
 		},
 		{
@@ -620,12 +620,12 @@ func All() []challenge.Challenge {
 			Name:   "Find + Change Word",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use f{char} then ciw to change the word.",
+				"Use f to find d, then ciw to replace the middle word with hello.",
 				"",
 				"keep delete keep",
 			},
 			Result: []string{
-				"Use f{char} then ciw to change the word.",
+				"Use f to find d, then ciw to replace the middle word with hello.",
 				"",
 				"keep hello keep",
 			},
@@ -640,12 +640,12 @@ func All() []challenge.Challenge {
 			Name:   "Delete + Repeat",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use dw then . to delete the remaining words.",
+				"Use dw then . to remove two and three, leaving one and four.",
 				"",
 				"one two three four",
 			},
 			Result: []string{
-				"Use dw then . to delete the remaining words.",
+				"Use dw then . to remove two and three, leaving one and four.",
 				"",
 				"one four",
 			},
@@ -660,12 +660,12 @@ func All() []challenge.Challenge {
 			Name:   "Change + Repeat",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use ciw then . to change the remaining words.",
+				"Use ciw to change 'one' to 'hello'. Move to 'two' and press . to repeat.",
 				"",
 				"one two three",
 			},
 			Result: []string{
-				"Use ciw then . to change the remaining words.",
+				"Use ciw to change 'one' to 'hello'. Move to 'two' and press . to repeat.",
 				"",
 				"hello hello three",
 			},
@@ -703,14 +703,14 @@ func All() []challenge.Challenge {
 			Name:   "Cut + Paste",
 			Verify: challenge.VerifyComposite,
 			Content: []string{
-				"Use dd then p to move the line to the end.",
+				"Use dd on TWO, then p to move it below three.",
 				"",
 				"one",
 				"TWO",
 				"three",
 			},
 			Result: []string{
-				"Use dd then p to move the line to the end.",
+				"Use dd on TWO, then p to move it below three.",
 				"",
 				"one",
 				"three",
