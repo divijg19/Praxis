@@ -197,8 +197,9 @@ is visible at a time. The loop:
 2. `challenge.open` fetches the description from the `praxis` CLI, renders
    `content`, and arms an autocmd: `CursorMoved` for cursor challenges,
    or `TextChanged` / `TextChangedI` for buffer / composite challenges.
-3. The learner edits. Each relevant event increments `edits`; `vim.on_key`
-   captures physical keys. On a goal match, capture stops.
+3. `vim.on_key` captures input in the active challenge buffer and window.
+   Leaving either ends the attempt. Returning offers retry or back without
+   recording more input. On a goal match, capture stops.
 4. `render_result()` sends keys to `praxis complete`, which replays them in a
    config-free Neovim and returns a verdict. Only verified runs are persisted.
    The buffer is replaced with a result card showing provenance for every value.
