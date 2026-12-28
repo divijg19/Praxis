@@ -35,11 +35,6 @@ jobs:
           neovim: true
           version: stable
 
-      - name: Install plugin
-        run: |
-          mkdir -p "${HOME}/.config/nvim"
-          ln -sfn "${{ github.workspace }}/nvim" "${HOME}/.config/nvim"
-
       - name: Verify
         run: go run ./tools/verify
         if: ${{ inputs.certify }}

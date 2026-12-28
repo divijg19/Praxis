@@ -4,19 +4,47 @@ Praxis teaches Vim through short, self-contained challenges: Tutorials, Training
 
 ## Install
 
-Install the binary (make sure `$(go env GOPATH)/bin` is on `PATH`):
+Praxis has two parts: a local Go binary and a Neovim plugin. These instructions
+use a POSIX shell, Go 1.27.4 or newer, and Neovim 0.13 (tested on Linux).
+Install both from the same checkout:
 
 ```bash
-go install github.com/divijg19/Praxis/cmd/praxis@latest
+git clone https://github.com/divijg19/Praxis.git
+cd Praxis
+go install ./cmd/praxis
+bin=$(go env GOBIN)
+export PATH="${bin:-$(go env GOPATH)/bin}:$PATH"
+praxis help
 ```
 
-Add this repository's `nvim/` directory to Neovim's `runtimepath`, for example:
+Make that `PATH` change persistent in your shell profile if needed. From Neovim,
+`:echo exepath('praxis')` should show the binary. You can also set `PRAXIS_BIN`
+to its absolute path before launching Neovim.
+
+**Native package (recommended):** from the repository root, add a link under
+Neovim's data directory. Keep the checkout in place. If the destination already
+exists, inspect it before continuing.
 
 ```bash
-ln -sfn /path/to/Praxis/nvim "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+packages="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/local/start"
+mkdir -p "$packages"
+test ! -e "$packages/praxis" && ln -s "$PWD/nvim" "$packages/praxis"
 ```
 
-> **Upgrading from v0.3.x:** progress files are not migrated. `praxis reset --yes` starts fresh; a backup may be kept as `progress.json.corrupt` until you reset.
+**Alternatives:** choose just one installation method. With lazy.nvim, add
+`{ dir = "/absolute/path/to/Praxis/nvim", name = "praxis", lazy = false }`
+to your plugin specs. For manual setup, add
+`vim.opt.runtimepath:prepend("/absolute/path/to/Praxis/nvim")` to `init.lua`.
+To try the plugin without loading your config, run
+`nvim --clean --cmd "set runtimepath^=./nvim"` from the checkout.
+
+**Upgrade:** update the checkout, rerun `go install ./cmd/praxis`, and restart
+Neovim. **Uninstall:** remove only the package link you created (or your plugin
+entry) and the installed binary. Your progress stays in the Praxis data directory.
+
+> **Upgrading from v0.3.x:** progress files are not migrated. Copy your old
+> progress outside the data directory before running `praxis reset`; reset also
+> deletes the recovery copy.
 
 ## Quick Start
 

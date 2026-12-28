@@ -88,6 +88,9 @@ go run ./tools/verify
 Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, replay (all 48 challenges), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
 
 External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are not pinned as module dependencies. Install the linter with `make install-tools` (CI does the same). The gate builds one `praxis` binary into a temporary directory and passes it to both harnesses.
+`tools/verify/install.lua` also checks normal Neovim startup in a private home
+with an existing `init.lua`, a native package link, and the binary on `PATH`.
+It types the lowercase entry command with and without a challenge ID.
 
 ---
 

@@ -111,6 +111,27 @@ func harnessEnv(binDir, binPath, dataDir string) []string {
 	)
 }
 
+// Use normal startup with a private home, an existing init.lua, and no
+// PRAXIS_BIN or development overrides. Resolve the binary from PATH.
+func (v *verifier) checkInstall() error {
+	home := filepath.Join(v.dataDir, "install")
+	config := filepath.Join(home, ".config", "nvim")
+	packages := filepath.Join(home, ".local", "share", "nvim", "site", "pack", "local", "start")
+	for _, dir := range []string{config, packages} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	if err := os.WriteFile(filepath.Join(config, "init.lua"), []byte("vim.g.existing_config = true\n"), 0o600); err != nil {
+		return err
+	}
+	if err := os.Symlink(filepath.Join(v.root, "nvim"), filepath.Join(packages, "praxis")); err != nil {
+		return err
+	}
+	env := []string{"HOME=" + home, "PATH=" + v.binDir + string(os.PathListSeparator) + os.Getenv("PATH")}
+	return v.runHarness(env, "nvim", "--headless", "-i", "NONE", "-n", "-c", "luafile tools/verify/install.lua", "-c", "cquit 1")
+}
+
 func certify() error {
 	root, err := findRoot()
 	if err != nil {
@@ -151,6 +172,7 @@ func certify() error {
 		{"golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
 		{"go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
 		{"build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
+		{"native package installation", v.checkInstall},
 		{"tools/replay/replay.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "replay", "replay.lua"))
 		}},
