@@ -505,12 +505,12 @@ func All() []challenge.Challenge {
 			Verify: challenge.VerifyBuffer,
 			Target: "",
 			Content: []string{
-				"Copy alpha with \"ayiw. Move to the last dash and paste with \"ap.",
+				"Copy alpha with \"ayiw. Use $ to reach the line end and paste with \"ap.",
 				"",
 				"alpha-beta-",
 			},
 			Result: []string{
-				"Copy alpha with \"ayiw. Move to the last dash and paste with \"ap.",
+				"Copy alpha with \"ayiw. Use $ to reach the line end and paste with \"ap.",
 				"",
 				"alpha-beta-alpha",
 			},
@@ -854,11 +854,63 @@ func All() []challenge.Challenge {
 				{Text: "The same word change works at the end of each line.", Cost: 3},
 			},
 		},
+		// Additional lessons are appended to preserve published catalog order.
+		{
+			ID:     "repeat_change_hunter",
+			Name:   "Repeat the Last Change",
+			Verify: challenge.VerifyBuffer,
+			Content: []string{
+				"Delete the first ! with x. Press . to repeat that change on the next !.",
+				"",
+				"!!ready",
+			},
+			Result: []string{
+				"Delete the first ! with x. Press . to repeat that change on the next !.",
+				"",
+				"ready",
+			},
+			Layer: challenge.LayerTutorial,
+		},
+		{
+			ID:     "put_before_hunter",
+			Name:   "Put a Line Above",
+			Verify: challenge.VerifyBuffer,
+			Content: []string{
+				"Copy the second line with yy. Move up with k and press P to paste above.",
+				"",
+				"chapter",
+				"divider",
+			},
+			Result: []string{
+				"Copy the second line with yy. Move up with k and press P to paste above.",
+				"",
+				"divider",
+				"chapter",
+				"divider",
+			},
+			Layer: challenge.LayerTutorial,
+		},
+		{
+			ID:     "change_around_quote_hunter",
+			Name:   "Change Including Quotes",
+			Verify: challenge.VerifyBuffer,
+			Content: []string{
+				"Use ca\" to replace the text and both quotes. Type true and press Esc.",
+				"",
+				`enabled="yes"`,
+			},
+			Result: []string{
+				"Use ca\" to replace the text and both quotes. Type true and press Esc.",
+				"",
+				"enabled=true",
+			},
+			Layer: challenge.LayerTutorial,
+		},
 	}
 }
 
 // allIDs and byID are derived once from the compiled-in catalog so lookups do
-// not rebuild the 48 challenge literals on every call.
+// not rebuild the challenge literals on every call.
 var (
 	allIDs = func() []string {
 		all := All()

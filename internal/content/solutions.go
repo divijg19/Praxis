@@ -51,6 +51,9 @@ var traces = map[string]Trace{
 	"yank_line_hunter":           {StartRow: 3, StartCol: 0, Keys: "yyp"},
 	"word_register_hunter":       {StartRow: 3, StartCol: 0, Keys: "\"ayiw$\"ap"},
 	"register_replace_hunter":    {StartRow: 3, StartCol: 0, Keys: "\"ayyjdd\"ap"},
+	"repeat_change_hunter":       {StartRow: 3, StartCol: 0, Keys: "x."},
+	"put_before_hunter":          {StartRow: 4, StartCol: 0, Keys: "yykP"},
+	"change_around_quote_hunter": {StartRow: 3, StartCol: 9, Keys: "ca\"true\x1b"},
 
 	// Training
 	"find_diw_combo":        {StartRow: 3, StartCol: 0, Keys: "fddiw"},

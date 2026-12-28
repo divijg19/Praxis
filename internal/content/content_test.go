@@ -54,6 +54,9 @@ var stableChallengeIDs = []string{
 	"trial_dot_repeat",
 	"trial_delete_choice",
 	"trial_repeat_choice",
+	"repeat_change_hunter",
+	"put_before_hunter",
+	"change_around_quote_hunter",
 }
 
 func TestUniqueChallengeIDs(t *testing.T) {

@@ -266,7 +266,7 @@ Buffer is set to `Content` with `modifiable=true`. `TextChanged` and `InsertLeav
 trigger a byte-exact comparison with `Result` in Normal mode. A match starts
 verification; only clean replay can confirm the completion.
 
-**Used by:** 22 challenges (editing, text objects, registers).
+**Used by:** 25 challenges (editing, text objects, registers).
 
 **Formal specification:**
 

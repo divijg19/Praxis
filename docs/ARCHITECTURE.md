@@ -100,18 +100,18 @@ Challenge distribution across stages and layers. Enforced by tests in `internal/
 | Movement | cursor control | h, j, k, l, UTF-8 navigation | 2 |
 | Search | target acquisition | f, w, j, /, ?, ; | 6 |
 | Structural Navigation | semantic movement | %, ), i(, a(, i", a", } | 7 |
-| Editing | mutation | x, r, ~, dw, ciw, dd, d$ | 7 |
-| Text Objects | scoped mutation | diw, daw, di(, da(, di", da", ci(, ci" | 8 |
-| Registers | memory | yy, "a, "ap | 3 |
+| Editing | mutation | x, r, ~, dw, ciw, dd, d$, . | 8 |
+| Text Objects | scoped mutation | diw, daw, di(, da(, di", da", ci(, ci", ca" | 9 |
+| Registers | memory | yy, p, P, "a, "ap | 4 |
 
-> The "Tutorial Challenges" column is the Tutorial-layer breakdown only (the 33 Tutorial challenges: 11 Core + 22 Additional Lessons). The full per-stage distribution across all layers is the matrix below.
+> The Tutorial layer has 11 Core and 25 Additional Lessons. The full per-stage distribution across all layers is below.
 
 #### Layer taxonomy
 
 | Layer | Purpose (contract) | Scaffolding | Challenges |
 |---|---|---|---|
 | Tutorial (Core) | teach the essentials; finish onboarding | instruction-led, ordered | 11 |
-| Tutorial (Additional Lessons) | teach more; never blocks (internally the `optional` tier) | instruction-led, free | 22 |
+| Tutorial (Additional Lessons) | teach more (internally the `optional` tier) | instruction-led, free | 25 |
 | Training | never teaches mechanics; refines fluency | combine primitives | 10 |
 | Trial | integrate; solve your own way | select composition | 5 |
 
@@ -122,10 +122,10 @@ Challenge distribution across stages and layers. Enforced by tests in `internal/
 Movement             2         0         0      2
 Search               6         0         0      6
 Structural Nav       7         0         0      7
-Editing              7         3         2      12
-Text Objects         8         4         3      15
-Registers            3         3         0      6
-Total                33        10        5      48
+Editing              8         3         2      13
+Text Objects         9         4         3      16
+Registers            4         3         0      7
+Total                36        10        5      51
 ```
 
 #### DerivedFrom lineage
