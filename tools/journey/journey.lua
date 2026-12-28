@@ -173,7 +173,7 @@ ok("training_escape", has(snap(), "So far:"))
 
 -- 5. Trial: solve, then escape
 util.invoke("trial_find_delete")
-ok("trial_open", has(snap(), "Remove the third word%."))
+ok("trial_open", has(snap(), "Clear the third field"))
 ok("trial_solved", solve("trial_find_delete"))
 ok("trial_result", has(snap(), "Run verified%."))
 press("q")

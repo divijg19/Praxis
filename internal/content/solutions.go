@@ -65,11 +65,11 @@ var traces = map[string]Trace{
 	"dd_paste_before_combo": {StartRow: 3, StartCol: 0, Keys: "jddP"},
 
 	// Trial
-	"trial_find_delete":   {StartRow: 3, StartCol: 0, Keys: "2wdw"},
+	"trial_find_delete":   {StartRow: 3, StartCol: 0, Keys: "fddiw"},
 	"trial_find_change":   {StartRow: 3, StartCol: 0, Keys: "ci\"DONE\x1b"},
 	"trial_dot_repeat":    {StartRow: 3, StartCol: 0, Keys: "dw.."},
-	"trial_delete_choice": {StartRow: 3, StartCol: 0, Keys: "5ldaw"},
-	"trial_repeat_choice": {StartRow: 3, StartCol: 0, Keys: "f=wciwdone\x1bj0f=w.j0f=w."},
+	"trial_delete_choice": {StartRow: 3, StartCol: 0, Keys: "wdaw"},
+	"trial_repeat_choice": {StartRow: 3, StartCol: 0, Keys: "$ciwdone\x1bj$.j$."},
 }
 
 // TraceFor returns the canonical solution for id, if one is registered.

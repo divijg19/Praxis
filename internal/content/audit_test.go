@@ -204,6 +204,7 @@ func TestTrialInstructionDoesNotPrescribe(t *testing.T) {
 	prescriptiveTerms := []string{
 		"use ", "Use ", "press ", "Press ", "type ", "Type ",
 		"then ", "hit ", "Hit ",
+		"expected text", "expected result",
 	}
 	for _, c := range All() {
 		if c.Layer != "Trial" {
