@@ -152,6 +152,12 @@ separate product.
 A challenge's tier is derived from `coreTutorials` in
 `internal/content/curriculum.go`; it is not a stored metadata field.
 
+For targeted practice before a composition, open `:praxis repeat_change_hunter`
+for dot repeat, `:praxis put_before_hunter` for linewise placement above, or
+`:praxis change_around_quote_hunter` for replacing a quoted value including
+its delimiters. These Additional Lessons are appended to the catalog so
+existing challenge positions remain intact.
+
 ---
 
 ## 6. Progression

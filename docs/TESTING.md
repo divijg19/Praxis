@@ -61,7 +61,8 @@ Behavior that once broke and must stay fixed. Each has a dedicated regression te
 
 ## Replay
 
-Checks all 48 challenge definitions by rendering each in a scratch buffer and asserting its target/result contract. It executes a canonical Vim keystroke trace for every challenge and asserts the resulting goal state and verified key count. This is curriculum correctness, not the learner experience.
+Checks every catalog challenge by rendering it in a scratch buffer, executing
+its canonical Vim trace, and checking the goal state and captured keys.
 
 ```bash
 # Requires PRAXIS_BIN, PRAXIS_DEV=1, and a clean Neovim.
@@ -85,7 +86,7 @@ PRAXIS_DEV=1 nvim --headless -u NONE -l tools/journey/journey.lua
 go run ./tools/verify
 ```
 
-Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, replay (all 48 challenges), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
+Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, native installation, replay (the entire catalog), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
 
 External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are not pinned as module dependencies. Install the linter with `make install-tools` (CI does the same). The gate builds one `praxis` binary into a temporary directory and passes it to both harnesses.
 `tools/verify/install.lua` also checks normal Neovim startup in a private home

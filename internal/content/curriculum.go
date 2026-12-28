@@ -59,6 +59,7 @@ var curriculum = map[string]Metadata{
 	"change_word_hunter":       {"ciw", "simple word replacement", stageEditing, nil},
 	"delete_line_hunter":       {"dd", "delete line", stageEditing, nil},
 	"delete_to_end_hunter":     {"d$", "delete to end of line", stageEditing, nil},
+	"repeat_change_hunter":     {".", "repeat the last change", stageEditing, nil},
 	// Text Objects
 	"delete_inner_word_hunter":   {"diw", "delete inside word", stageTextObjects, nil},
 	"delete_around_word_hunter":  {"daw", "delete around word", stageTextObjects, nil},
@@ -68,8 +69,10 @@ var curriculum = map[string]Metadata{
 	"delete_around_quote_hunter": {"da\"", "delete around quotes", stageTextObjects, nil},
 	"change_inner_paren_hunter":  {"ci(", "change inside parentheses", stageTextObjects, nil},
 	"change_inner_quote_hunter":  {"ci\"", "change inside quotes", stageTextObjects, nil},
+	"change_around_quote_hunter": {"ca\"", "change including quotes", stageTextObjects, nil},
 	// Registers
 	"yank_line_hunter":        {"yy", "yank line", stageRegisters, nil},
+	"put_before_hunter":       {"P", "put line above", stageRegisters, nil},
 	"word_register_hunter":    {"\"a", "store word in register", stageRegisters, nil},
 	"register_replace_hunter": {"\"ap", "replace or duplicate content from named register", stageRegisters, nil},
 	// Training
