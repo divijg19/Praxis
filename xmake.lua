@@ -29,6 +29,12 @@ go_task("test", "Run uncached Go tests.", {"test", "./...", "-count=1"})
 go_task("race", "Run Go tests with race detection.", {"test", "-race", "./..."})
 go_task("verify", "Run full certification.", {"run", "./tools/verify"})
 go_task("certify", "Alias for verify.", {"run", "./tools/verify"})
+go_task("coverage", "Show Go statement coverage by package.", {"test", "-count=1", "-cover", "./..."})
+go_task("doctor", "Locate certification tools.", {"run", "./tools/verify", "--suite=doctor"})
+go_task("smoke", "Run Go tests and check plugin installation.", {"run", "./tools/verify", "--suite=smoke"})
+for _, suite in ipairs({"plugin", "replay", "journey", "integration"}) do
+    go_task("test-" .. suite, "Run the " .. suite .. " suite.", {"run", "./tools/verify", "--suite=" .. suite})
+end
 
 task("install-tools")
     set_menu {usage = "xmake install-tools", description = "Install the CI linter."}

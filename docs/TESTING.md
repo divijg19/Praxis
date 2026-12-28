@@ -115,6 +115,22 @@ Run `xmake --help` from the repository root for available tasks. Ensure
 
 XMake stores local configuration in `.xmake/`. CI checks build and cleanup,
 then runs the Go verifier directly. Release binaries are built with Go.
+
+`xmake doctor` locates certification tools on `PATH`. `xmake coverage`
+reports Go statement coverage per package. Child CLI executions are outside
+the test process and do not contribute to those counts. `xmake smoke` runs uncached Go
+tests and a native package startup check. For focused integration checks:
+
+| Task | `go run ./tools/verify --suite=…` |
+|---|---|
+| `xmake test-plugin` | `plugin` (native package startup) |
+| `xmake test-replay` | `replay` (canonical solutions) |
+| `xmake test-journey` | `journey` (learner paths and typed solutions) |
+| `xmake test-integration` | `integration` (all integration suites sharing one temporary binary) |
+
+`doctor` and `smoke` are also suite names. Only the default `all` certifies a
+release. For local iteration, `xmake watch -d nvim -c "xmake test-journey"`
+watches frontend sources without watching build outputs.
 `tools/verify/install.lua` also checks normal Neovim startup in a private home
 with an existing `init.lua`, a native package link, and the binary on `PATH`.
 It types the lowercase entry command with and without a challenge ID.
