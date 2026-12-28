@@ -245,7 +245,7 @@ Where:
 | Challenge | Content (play area) | Target | Correct cursor position |
 |---|---|---|---|
 | grid_rush | `Move your cursor to the star ★` | ★ | On the ★ character |
-| find_hunter | `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa★` | ★ | On the ★ (last character) |
+| find_hunter | `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaz` | z | On the z (last character) |
 | utf8_cursor_hunter | `α β γ ★` | ★ | On the ★ (bytecol=9, charcol=6) |
 
 **FAIL examples:**

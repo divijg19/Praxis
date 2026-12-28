@@ -17,12 +17,12 @@ type Trace struct {
 var traces = map[string]Trace{
 	// Tutorial — cursor
 	"grid_rush":           {StartRow: 2, StartCol: 0, Keys: "jllllll"},
-	"find_hunter":         {StartRow: 3, StartCol: 0, Keys: "f★"},
+	"find_hunter":         {StartRow: 3, StartCol: 0, Keys: "fz"},
 	"word_hunter":         {StartRow: 3, StartCol: 0, Keys: "5w"},
 	"line_hunter":         {StartRow: 3, StartCol: 0, Keys: "5j"},
 	"paren_hunter":        {StartRow: 3, StartCol: 0, Keys: "%l"},
 	"sentence_hunter":     {StartRow: 3, StartCol: 0, Keys: ")hh"},
-	"slash_hunter":        {StartRow: 3, StartCol: 0, Keys: "/★\r"},
+	"slash_hunter":        {StartRow: 3, StartCol: 0, Keys: "/z\r"},
 	"question_hunter":     {StartRow: 20, StartCol: 0, Keys: "?★\r"},
 	"repeat_hunter":       {StartRow: 3, StartCol: 0, Keys: "fx;l"},
 	"inner_paren_hunter":  {StartRow: 3, StartCol: 6, Keys: "di("},
