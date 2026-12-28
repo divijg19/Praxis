@@ -94,7 +94,7 @@ ok("round_id_openable", round_openable)
 
 -- 2. cursor Tutorial: solve via real keystrokes, then continue
 util.invoke("grid_rush")
-ok("cursor_tutorial_open", has(snap(), "Use h, j, k and l to move"))
+ok("cursor_tutorial_open", has(snap(), "h left, j down, k up, l right"))
 ok("cursor_tutorial_solved", solve("grid_rush"))
 ok("cursor_tutorial_result", has(snap(), "Run verified%."))
 ok("tutorial_result_no_metrics", not has(snap(), "Edits:"))
@@ -103,7 +103,7 @@ ok("cursor_tutorial_continue", not has(snap(), "Unknown challenge") and not has(
 
 -- 3. buffer Tutorial: solve via real validation path, then escape
 util.invoke("delete_character_hunter")
-ok("buffer_tutorial_open", has(snap(), "Use x to delete the extra letter"))
+ok("buffer_tutorial_open", has(snap(), "press x to delete it"))
 ok("buffer_tutorial_solved", solve("delete_character_hunter"))
 ok("buffer_tutorial_result", has(snap(), "Run verified%."))
 -- The solve path records the completion through the real praxis binary; verify
