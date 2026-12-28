@@ -65,7 +65,7 @@ vim.api.nvim_create_user_command(util.command(), M.show, { nargs = "?" })
 -- command-line alias. The canonical invocation stays lowercase in the shell and
 -- in documentation; the alias maps it to the required uppercase command name.
 vim.cmd([[
-  cnoreabbrev <expr> praxis getcmdtype() ==# ':' and getcmdline() ==# 'praxis' and 'Praxis' or 'praxis'
+  cnoreabbrev <expr> praxis getcmdtype() ==# ':' && getcmdline() ==# 'praxis' ? 'Praxis' : 'praxis'
 ]])
 
 return M
