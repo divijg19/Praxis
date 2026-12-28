@@ -124,12 +124,12 @@ With an ID, shows per-challenge stats:
 Starts: 10
 Completions: 10
 Best Keys: 5
-Best Edits: 1
 Best Marks: 3/3
 Mastery: Experienced
 ```
 
-Without arguments, shows summary with mastery distribution and practice guidance. Exit 0 on success, 1 on unknown challenge ID.
+Personal bests appear after the first verified completion. Without arguments,
+shows summary with mastery distribution and practice guidance. Exit 0 on success, 1 on unknown challenge ID.
 
 ### `praxis describe <id>`
 
@@ -168,9 +168,10 @@ Returns a **private, descriptive** view of practice. It is derived entirely from
 the verified events and aggregates already in `progress.json`; it writes
 nothing, opens no new surface, and never gates or ranks practice.
 
-- Completions by layer (Tutorial, Training, Trial), from verified aggregates.
-- Verified-run count and marks distribution (1–3), from the event log.
-- Runs that used hints and their total hint key-equivalents.
+- Lifetime completions by layer (Tutorial, Training, Trial), from verified aggregates.
+- `runs`, marks distribution (1–3), and hint usage cover the most recent
+  2,000 retained events. When older events have been dropped, `events_trimmed`
+  reports how many runs are excluded from this breakdown.
 - The five most recent verified runs: challenge ID, verified keys, par, marks,
   and hint cost.
 
@@ -327,7 +328,7 @@ type Stats struct {
     Starts      int    // times opened
     Completions int    // verified completions only
     BestKeys    int    // fewest physical keys in a verified run
-    BestEdits   int    // fewest edit events in a verified run
+    BestEdits   int    // legacy minimum of the buffer-change flag
     BestMarks   int    // best verified mark, 1..3
     LastPlayed  string // "2006-01-02" format
 }
@@ -374,7 +375,6 @@ State remains a human-readable JSON file under XDG. A database-backed store was 
 | Starts | Times the challenge was opened |
 | Completions | Verified completions only |
 | Best Keys | Fewest physical keys in a verified run |
-| Best Edits | Verified edit count from clean replay |
 | Best Marks | Best verified mark (1-3) |
 | Mastery | Practice depth (derived from Completions) |
 | Guidance | Next action (derived from Mastery + LastPlayed + curriculum order) |
@@ -393,7 +393,9 @@ Derived from `Completions`:
 ### Design Decisions
 
 - Only verified completions are recorded. There is no client-reported completion path.
-- Best Keys and Best Edits track minima; Best Marks tracks the maximum.
+- Best Keys tracks the minimum and Best Marks the maximum. For compatibility,
+  `edits` remains a buffer-change flag (0 unchanged, 1 changed); `best_edits`
+  is its historical minimum. Neither measures how many edits a learner made.
 - Marks are computed in Go from the verified key log, par, and hint cost; clients cannot supply them.
 - `revealed_hints` (optional) holds the highest revealed rung per challenge. It
   is the sole authority for hint cost; `praxis hint <id> <level> --preview` is
@@ -412,7 +414,8 @@ Derived from `Completions`:
 
 ## Reflection (Internal)
 
-Ephemeral per-challenge state (edits, elapsed time, captured keys) lives in `challenge.lua` and is sent to `praxis complete`. Verified results are persisted; unverified runs write nothing.
+The frontend sends captured keys and a taint flag to `praxis complete`.
+Verified results are persisted; unverified runs write nothing.
 
 - Raw key logs are never persisted.
 - Marks are descriptive of one run, not a score.

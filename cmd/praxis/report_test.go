@@ -131,6 +131,44 @@ func TestReportDescriptiveAndReadOnly(t *testing.T) {
 	}
 }
 
+func TestReportHistoryWindow(t *testing.T) {
+	freshProgress(t)
+	const id = "find_diw_combo"
+	if out, code := runPraxis(t, "stats", id); code != 0 || strings.Contains(out, "Best ") {
+		t.Fatalf("unexpected personal best before first completion: %s", out)
+	}
+	p, err := stats.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2001; i++ {
+		event := stats.Event{ID: id, Verified: true, Keys: 5, Par: 5, Edits: 1}
+		if i == 0 {
+			event.HintCost = 1
+		}
+		if _, _, err := stats.Complete(&p, event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := stats.Save(p); err != nil {
+		t.Fatal(err)
+	}
+	out, code := runPraxis(t, "report", "--json")
+	var data reportData
+	if code != 0 || json.Unmarshal([]byte(out), &data) != nil || data.CompletionsByLayer["Training"] != 2001 ||
+		data.Runs != 2000 || data.EventsTrimmed != 1 || data.Marks["3"] != 2000 || data.HintRuns != 0 || len(data.Recent) != 5 {
+		t.Fatalf("report mixed retained and lifetime data: %s", out)
+	}
+	out, code = runPraxis(t, "report")
+	if code != 0 || !strings.Contains(out, "Lifetime completions") || !strings.Contains(out, "retained history") ||
+		!strings.Contains(out, "Older runs excluded from this breakdown: 1") {
+		t.Fatalf("missing history context: %s", out)
+	}
+	if out, code := runPraxis(t, "stats", id); code != 0 || strings.Contains(out, "Best Edits") || !strings.Contains(out, "Best Keys: 5") {
+		t.Fatalf("unexpected personal bests: %s", out)
+	}
+}
+
 func TestReportCorruptProgress(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)

@@ -123,6 +123,9 @@ func decodeProgress(data []byte) (Progress, error) {
 }
 
 func validate(p Progress) error {
+	if p.EventsTrimmed < 0 {
+		return fmt.Errorf("%w: negative trimmed event count", ErrInvalidStats)
+	}
 	for id, s := range p.Entries {
 		if s.Starts < 0 || s.Completions < 0 || s.BestKeys < 0 || s.BestEdits < 0 || s.BestMarks < 0 {
 			return fmt.Errorf("%w: challenge %q has negative values", ErrInvalidStats, id)
