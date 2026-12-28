@@ -296,6 +296,34 @@ func TestHintPreviewAndReveal(t *testing.T) {
 	}
 }
 
+func TestHintJSON(t *testing.T) {
+	freshProgress(t)
+	const id = "trial_find_delete"
+	for _, flags := range [][]string{{"--json", "--json"}, {"--preview", "--preview"}, {"--json", "--bad"}} {
+		if _, code := runPraxis(t, append([]string{"hint", id, "2"}, flags...)...); code == 0 {
+			t.Fatalf("accepted flags %v", flags)
+		}
+	}
+	for i, flags := range [][]string{{"--json", "--preview"}, {"--preview", "--json"}, {"--json"}, {"--json"}} {
+		raw, code := runPraxis(t, append([]string{"hint", id, "2"}, flags...)...)
+		var got hintResponse
+		want := hintResponse{Level: 2, Count: 3, Cost: 2, TotalCost: 3}
+		level := 0
+		if i >= 2 {
+			level = 2
+			want.Text = content.HintText(id, level)
+		} else if strings.Contains(raw, `"text"`) {
+			t.Fatal("preview included text")
+		}
+		if code != 0 || json.Unmarshal([]byte(raw), &got) != nil || got != want {
+			t.Fatalf("flags %v: got %s, want %+v", flags, raw, want)
+		}
+		if p, err := stats.Load(); err != nil || stats.RevealedHintLevel(p, id) != level {
+			t.Fatalf("flags %v: expected persisted level %d, load error %v", flags, level, err)
+		}
+	}
+}
+
 func TestHintCostDerivedAndSpoofProof(t *testing.T) {
 	freshProgress(t)
 	if _, code := runPraxis(t, "start", "find_diw_combo"); code != 0 {

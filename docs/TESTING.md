@@ -60,7 +60,8 @@ Behavior that once broke and must stay fixed. Each has a dedicated regression te
 - corrupted, missing, or unsupported-version `progress.json` degrades gracefully
 - hint preview is inert, client-supplied hint fields are ignored, revealed hints
   are non-retroactive and cleared on `start`, and the journey drives a real
-  two-press `<Leader>h` preview→reveal
+  two-press `<Leader>h` preview→reveal, cancellation, failed requests,
+  exhaustion and verified marks after both rungs
 
 ## Replay
 
@@ -94,7 +95,26 @@ go run ./tools/verify
 
 Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, native installation, replay (the entire catalog), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
 
-External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are not pinned as module dependencies. Install the linter with `make install-tools` (CI does the same). The gate builds one `praxis` binary into a temporary directory and passes it to both harnesses.
+External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are not pinned as module dependencies. Install the linter with `xmake install-tools` (CI does the same). The gate builds one `praxis` binary into a temporary directory and passes it to both harnesses.
+
+### Developer tasks
+
+Install [XMake](https://xmake.io/) 3.1.3 to match CI, or use Go directly.
+Run `xmake --help` from the repository root for available tasks. Ensure
+`GOBIN` (default `$(go env GOPATH)/bin`) is on `PATH`.
+
+| Task | Equivalent operation |
+|---|---|
+| `xmake` | `go build -o praxis ./cmd/praxis` (`praxis.exe` on Windows) |
+| `xmake run` | `go run ./cmd/praxis` |
+| `xmake test` | `go test ./... -count=1` |
+| `xmake race` | `go test -race ./...` |
+| `xmake verify`, `xmake certify` | `go run ./tools/verify` |
+| `xmake install-tools` | `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` (override with `GOLANGCI_LINT_VERSION`) |
+| `xmake clean` | Remove the root CLI binary |
+
+XMake stores local configuration in `.xmake/`. CI checks build and cleanup,
+then runs the Go verifier directly. Release binaries are built with Go.
 `tools/verify/install.lua` also checks normal Neovim startup in a private home
 with an existing `init.lua`, a native package link, and the binary on `PATH`.
 It types the lowercase entry command with and without a challenge ID.

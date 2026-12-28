@@ -19,10 +19,21 @@ jobs:
         with:
           go-version: stable
 
+      - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1
+        with:
+          xmake-version: '3.1.3'
+
       - name: Install tools
         run: |
-          make install-tools
+          xmake install-tools
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Check XMake build and cleanup
+        run: |
+          xmake
+          ./praxis help
+          xmake clean
+          test ! -e praxis
 
       - name: Report tool versions
         run: |

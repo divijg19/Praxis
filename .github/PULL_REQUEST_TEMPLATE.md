@@ -13,7 +13,7 @@
 ## Verification
 
 - [ ] `go run ./tools/verify` passes locally (build, lint, test, replay, journey)
-- [ ] `make verify` is green
+- [ ] `xmake verify` or `go run ./tools/verify` passes
 
 ## Notes
 

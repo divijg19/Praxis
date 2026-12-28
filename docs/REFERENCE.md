@@ -111,7 +111,7 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 | `praxis stats --json` | full canonical progress JSON | 0 | TestCatalogJSONHasNoSpoilers |
 | `praxis catalog --json` | metadata-only catalog JSON | 0 | TestCatalogJSONHasNoSpoilers |
 | `praxis dev mark-complete <id> [count]` | dev-only harness seeding (`PRAXIS_DEV=1`) | 0 / 1 | TestTraceGate |
-| `praxis hint <id> <level> [--preview]` | Authored hint: cost-only preview or explicit text + cost reveal | 0 / 1 | TestHintPreviewAndReveal, TestHintCostDerivedAndSpoofProof |
+| `praxis hint <id> <level> [--preview] [--json]` | Authored hint: cost-only preview or explicit text + cost reveal | 0 / 1 | TestHintPreviewAndReveal, TestHintJSON, TestHintCostDerivedAndSpoofProof |
 
 On unknown ID, stderr is `unknown challenge: <id>`.
 
@@ -405,6 +405,13 @@ Derived from `Completions`:
 - `revealed_hints` (optional) holds the highest revealed rung per challenge. It
   is the sole authority for hint cost; `praxis hint <id> <level> --preview` is
   inert, reveal persists the level, and `praxis start` clears it on retry.
+  In Training and Trials, press `<leader>h` to preview the next cost, then
+  press it again to reveal. Editing, leaving the challenge, retrying or a
+  failed request clears confirmation. There is no timeout. Once all hints
+  are revealed, further presses only report that the ladder is exhausted.
+  `--json` returns `level`, `count`, `cost` and `total_cost` as integers.
+  Only a reveal includes `text`. A missing response may follow a successful
+  write; revealing the same level again never adds its cost twice.
 - Starts are effort only and never become completions.
 - Events are local, capped, and compacted without dropping aggregates.
 - `Event.Seed` is **reserved and unused**. Rounds are deterministic views over

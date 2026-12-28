@@ -43,14 +43,21 @@ function M.open(id)
     par             = desc.par,
     hint_count      = #(desc.hints or {}),
     hint_shown      = 0,
-    hint_armed      = false,
+    hint_total      = 0,
     editable        = editable,
     capture         = keylog.start(buf),
   }
 
   local reset_challenge
+  local leader = vim.g.mapleader or "\\"
+  if leader == " " then leader = "Space" end
 
   local function active_prompt()
+    if vim.o.columns < 65 then
+      local hint = state.hint_count > 0 and " " .. leader .. "h Hint" or ""
+      vim.api.nvim_echo({ { leader .. "r Retry" .. hint .. " q Back" } }, false, {})
+      return
+    end
     local hint = state.hint_count > 0 and "   [<leader>h] Hint" or ""
     vim.api.nvim_echo({ { "[<leader>r] Retry" .. hint .. "   [q] Back.", "MsgArea" } }, false, {})
   end
@@ -106,6 +113,7 @@ function M.open(id)
 
   local function complete_challenge()
     state.phase = "verifying"
+    state.preview_at = nil
     vim.api.nvim_echo({ { "Verifying run..." } }, false, {})
     local captured = state.capture.stop()
     local payload = {
@@ -124,7 +132,8 @@ function M.open(id)
     pcall(vim.keymap.del, "n", "r", { buffer = buf })
     state.phase = "retry_failed"
     state.hint_shown = 0
-    state.hint_armed = false
+    state.hint_total = 0
+    state.preview_at = nil
     vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, state.challenge_lines)
     if not state.editable then
@@ -146,21 +155,40 @@ function M.open(id)
   local function show_hint()
     if state.phase ~= "active" or state.hint_count == 0 then return end
     local next_rung = state.hint_shown + 1
-    if next_rung > state.hint_count then return end
-    if not state.hint_armed then
-      local preview = util.hint(state.challenge_id, next_rung, true)
-      if preview then
-        vim.api.nvim_echo({ { table.concat(preview, " "), "MsgArea" } }, false, {})
-      end
-      state.hint_armed = true
+    if next_rung > state.hint_count then
+      vim.api.nvim_echo({ { ("All %d hints revealed. Total cost: +%d."):format(state.hint_count, state.hint_total) } }, false, {})
       return
     end
-    local revealed = util.hint(state.challenge_id, next_rung, false)
-    if revealed then
-      state.hint_shown = next_rung
-      vim.api.nvim_echo({ { table.concat(revealed, " "), "MsgArea" } }, false, {})
+
+    -- Hint controls are excluded from capture. Any intervening input cancels confirmation.
+    local position = state.capture.input_count()
+    local preview = state.preview_at ~= position
+    state.preview_at = nil
+    local ok, hint = pcall(util.hint, state.challenge_id, next_rung, preview)
+    local valid = ok and type(hint) == "table" and hint.level == next_rung and hint.count == state.hint_count
+      and integer(hint.cost, 1) and hint.cost == desc.hints[next_rung].cost
+      and hint.total_cost == state.hint_total + hint.cost
+    local label = next_rung .. "/" .. state.hint_count
+    if preview then
+      if not valid or hint.text ~= nil then
+        vim.api.nvim_echo({ { "Could not preview the hint. Try again." } }, false, {})
+        return
+      end
+      local message = label .. " +" .. hint.cost .. " (total +" .. hint.total_cost .. ") <leader>h: reveal"
+      if vim.o.columns < 50 then
+        message = label .. " +" .. hint.cost .. " total +" .. hint.total_cost .. " " .. leader .. "h reveal"
+      end
+      vim.api.nvim_echo({ { message } }, false, {})
+      state.preview_at = position
+      return
     end
-    state.hint_armed = false
+    if not valid or type(hint.text) ~= "string" or not hint.text:find("%S") then
+      vim.api.nvim_echo({ { "Could not confirm the reveal. Cost may be saved. <leader>h: preview again." } }, false, {})
+      return
+    end
+    state.hint_shown = next_rung
+    state.hint_total = hint.total_cost
+    vim.api.nvim_echo({ { "Hint " .. label .. " (total +" .. hint.total_cost .. "): " .. hint.text } }, false, {})
   end
 
   -- Leaving the challenge breaks the replay history. Discard the attempt
@@ -170,6 +198,7 @@ function M.open(id)
     callback = function()
       if state.phase ~= "active" then return end
       state.capture.stop()
+      state.preview_at = nil
       state.phase = "interrupted"
     end,
   })

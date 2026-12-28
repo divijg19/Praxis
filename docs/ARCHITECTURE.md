@@ -160,6 +160,11 @@ The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('pr
 
 ### Practice Surface (challenge.lua)
 
+The frontend requests structured `hint --json` responses and validates the
+rung and cost against the challenge description before arming confirmation.
+Go persists reveals and computes the cost used for marks. Typed input between
+hint presses invalidates confirmation without adding UI controls to replay.
+
 - Fetch challenge data from the `praxis` CLI binary
 - Create buffer with challenge content
 - Set up autocmds for validation:
