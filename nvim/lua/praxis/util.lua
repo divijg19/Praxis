@@ -35,36 +35,78 @@ function M.close(buf)
   end
 end
 
--- Describe a challenge by id, returning the decoded table or nil on failure.
-function M.describe(id)
-  local raw = vim.fn.systemlist({ M.bin(), "describe", id })
-  if vim.v.shell_error ~= 0 then
-    return nil
+local guidance = {
+  unknown = "That challenge doesn't exist.",
+  usage = "Update the Praxis binary and plugin together.",
+  permission = "Check permissions on the Praxis data directory.",
+  locked = "Progress is busy. Wait for the other writer, then retry.",
+  superseded = "This attempt was replaced or reset. Retry the challenge.",
+  verifier_missing = "Verification needs nvim on PATH.",
+  replay = "Clean replay failed. Check your Neovim installation.",
+}
+
+local malformed = "Praxis returned an invalid response. Check the binary and plugin versions."
+
+local function request(args, input)
+  local ok, result = pcall(function()
+    return vim
+      .system(vim.list_extend({ M.bin() }, args), {
+        stdin = input,
+        env = { PRAXIS_ERRORS = "json" },
+        text = true,
+      })
+      :wait(35000)
+  end)
+  if not ok then
+    return nil, "Could not launch Praxis. Check PRAXIS_BIN and PATH."
   end
-  local ok, desc = pcall(vim.fn.json_decode, table.concat(raw, ""))
-  if not ok or type(desc) ~= "table" then
-    return nil
+  if result.code == 0 and result.signal == 0 then
+    return result.stdout or ""
+  end
+  local stderr = vim.trim(result.stderr or "")
+  local decoded, problem = pcall(vim.json.decode, stderr)
+  if decoded and type(problem) == "table" and type(problem.message) == "string" then
+    stderr = guidance[problem.code] or problem.message
+  end
+  if stderr == "" then
+    return nil, "Praxis did not respond. Check the installation."
+  end
+  return nil, vim.fn.strcharpart((stderr:gsub("%c+", " ")), 0, 600)
+end
+
+function M.json(args)
+  local raw, problem = request(args)
+  if not raw then
+    return nil, problem
+  end
+  local ok, data = pcall(vim.json.decode, raw)
+  if not ok or type(data) ~= "table" then
+    return nil, malformed
+  end
+  return data
+end
+
+function M.describe(id)
+  local desc, problem = M.json({ "describe", id })
+  if not desc then
+    return nil, problem
+  end
+  if desc.id ~= id or type(desc.name) ~= "string" or type(desc.content) ~= "table" or #desc.content == 0 then
+    return nil, malformed
   end
   return desc
 end
 
 -- Preview a hint (cost only) or reveal it. Reveal persists the rung in progress.
 function M.hint(id, level, preview, attempt)
-  local args = { M.bin(), "hint", id, tostring(level), "--json" }
+  local args = { "hint", id, tostring(level), "--json" }
   if attempt and not preview then
     table.insert(args, "--attempt=" .. attempt)
   end
   if preview then
     table.insert(args, "--preview")
   end
-  local out = vim.fn.system(args)
-  if vim.v.shell_error ~= 0 then
-    return nil
-  end
-  local ok, result = pcall(vim.fn.json_decode, out)
-  if ok and type(result) == "table" then
-    return result
-  end
+  return M.json(args)
 end
 
 -- Byte-exact buffer comparison shared by the product validator and replay.
@@ -83,12 +125,8 @@ end
 
 -- Fetch an internal solution trace. Requires PRAXIS_DEV=1 in the environment.
 function M.trace(id)
-  local raw = vim.fn.systemlist({ M.bin(), "trace", id })
-  if vim.v.shell_error ~= 0 then
-    return nil
-  end
-  local ok, tr = pcall(vim.fn.json_decode, table.concat(raw, ""))
-  if not ok or type(tr) ~= "table" then
+  local tr = M.json({ "trace", id })
+  if not tr then
     return nil
   end
   if type(tr.keys) ~= "string" or tr.keys == "" then
@@ -108,26 +146,29 @@ end
 -- Run a praxis subcommand capturing stdout. Returns nil on a non-zero exit so
 -- callers can show recovery instead of interpreting an error as data.
 function M.systemlist(args)
-  local out = vim.fn.systemlist(vim.list_extend({ M.bin() }, args))
-  if vim.v.shell_error ~= 0 then
-    return nil, out
+  local out, problem = request(args)
+  if not out then
+    return nil, { problem }
   end
-  return out
+  if out == "" then
+    return {}
+  end
+  return vim.split((out:gsub("\n$", "")), "\n", { plain = true })
 end
 
 -- Send a JSON payload to a praxis subcommand and return stdout, or nil on
 -- non-zero exit. Used by the verification-based completion path.
 function M.send(args, payload)
-  local out = vim.fn.system(vim.list_extend({ M.bin() }, args), vim.fn.json_encode(payload))
-  if vim.v.shell_error ~= 0 then
-    return nil
-  end
-  return out
+  return request(args, vim.fn.json_encode(payload))
 end
 
 function M.start(id)
-  local out = M.systemlist({ "start", id, "--attempt" })
-  return out and #out == 1 and out[1]:match("^[A-Z2-7]+$")
+  local out, problem = request({ "start", id, "--attempt" })
+  local token = out and vim.trim(out):match("^[A-Z2-7]+$")
+  if not token then
+    return nil, problem or malformed
+  end
+  return token
 end
 
 -- Close the current Praxis buffer and open `id` (or the hub when id is empty)

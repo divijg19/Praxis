@@ -160,6 +160,10 @@ The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('pr
 
 ### Practice Surface (challenge.lua)
 
+`util.lua` runs the CLI with `vim.system`, separate stdout and stderr, and
+a bounded wait. Structured errors provide recovery guidance for missing
+dependencies, permissions, lock contention and superseded attempts.
+
 The frontend requests structured `hint --json` responses and validates the
 rung and cost against the challenge description before arming confirmation.
 Go persists reveals and computes the cost used for marks. Typed input between

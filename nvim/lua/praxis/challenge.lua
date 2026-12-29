@@ -5,9 +5,9 @@ local keylog = require("praxis.keylog")
 
 function M.open(id)
   local ui = require("praxis.ui")
-  local desc = util.describe(id)
+  local desc, problem = util.describe(id)
   if not desc then
-    ui.recovery("That challenge doesn't exist.", {
+    ui.recovery(problem or "Could not load the challenge.", {
       "",
       "[Enter] or [q] Back.",
     })
@@ -22,9 +22,11 @@ function M.open(id)
   start_col = math.max(0, math.min(start_col, #first_line))
   vim.api.nvim_win_set_cursor(0, { math.min(start_row, #desc.content), start_col })
 
-  local attempt = util.start(id)
+  local attempt, start_error = util.start(id)
   if not attempt then
+    util.close(buf)
     ui.recovery("Praxis couldn't record this start.", {
+      start_error or "",
       "",
       "[Enter] or [q] Back.",
     })
@@ -90,7 +92,7 @@ function M.open(id)
     return type(n) == "number" and n >= minimum and n % 1 == 0
   end
 
-  local function render_result(verdict)
+  local function render_result(verdict, diagnostic)
     state.phase = "failed"
     if type(verdict) == "table" and verdict.verified == false then
       local reason = type(verdict.reason) == "string" and verdict.reason:gsub("[\r\n]", " ") or ""
@@ -115,7 +117,7 @@ function M.open(id)
     then
       show_card({
         "Could not confirm the result.",
-        "",
+        diagnostic or "",
         "Check your progress before retrying.",
         "",
         "[<leader>r] Retry   [q] Back.",
@@ -157,10 +159,14 @@ function M.open(id)
       keys = captured.keys,
       tainted = captured.tainted,
     }
-    local ok, verdict = pcall(function()
-      return vim.fn.json_decode(util.send({ "complete", id, "--attempt=" .. attempt }, payload))
+    local ok, verdict, diagnostic = pcall(function()
+      local raw, err = util.send({ "complete", id, "--attempt=" .. attempt }, payload)
+      if not raw then
+        return nil, err
+      end
+      return vim.fn.json_decode(raw)
     end)
-    render_result(ok and verdict or nil)
+    render_result(ok and verdict or nil, diagnostic)
   end
 
   reset_challenge = function()
@@ -182,9 +188,9 @@ function M.open(id)
     local retry_line = state.challenge_lines[state.start_row] or ""
     local retry_col = math.max(0, math.min(state.start_col, #retry_line))
     vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
-    local ok, started = pcall(util.start, state.challenge_id)
+    local ok, started, diagnostic = pcall(util.start, state.challenge_id)
     if not ok or not started then
-      show_card({ "Couldn't record this retry.", "", "[<leader>r] Retry   [q] Back." })
+      show_card({ "Couldn't record this retry.", diagnostic or "", "[<leader>r] Retry   [q] Back." })
       return
     end
     attempt = started
@@ -207,7 +213,7 @@ function M.open(id)
     local position = state.capture.input_count()
     local preview = state.preview_at ~= position
     state.preview_at = nil
-    local ok, hint = pcall(util.hint, state.challenge_id, next_rung, preview, attempt)
+    local ok, hint, diagnostic = pcall(util.hint, state.challenge_id, next_rung, preview, attempt)
     local valid = ok
       and type(hint) == "table"
       and hint.level == next_rung
@@ -218,7 +224,7 @@ function M.open(id)
     local label = next_rung .. "/" .. state.hint_count
     if preview then
       if not valid or hint.text ~= nil then
-        note("Could not preview the hint. Try again.")
+        note("Could not preview the hint. " .. (diagnostic or "Try again."))
         return
       end
       local message = label .. " +" .. hint.cost .. " (total +" .. hint.total_cost .. ") <leader>h: reveal"
@@ -231,7 +237,7 @@ function M.open(id)
       return
     end
     if not valid or type(hint.text) ~= "string" or not hint.text:find("%S") then
-      note("Could not confirm the reveal. Cost may be saved. <leader>h: preview again.")
+      note("Could not confirm the reveal. " .. (diagnostic or "Cost may be saved. <leader>h: preview again."))
       return
     end
     state.hint_shown = next_rung
@@ -315,9 +321,10 @@ function M.open(id)
 
   vim.keymap.set("n", "<CR>", function()
     if state.phase == "verified" then
-      local next_lines = util.systemlist({ "next" })
+      local next_lines, errors = util.systemlist({ "next" })
       if not next_lines then
-        vim.api.nvim_echo({ { "Couldn't read the next challenge. Returning to the Hub." } }, false, {})
+        note(errors[1])
+        return
       end
       util.continue(next_lines and next_lines[1])
     end
