@@ -5,7 +5,7 @@ local ui = require("praxis.ui")
 local headings =
   { core = "Core Tutorial", optional = "Additional Lessons", Training = "Training", Trial = "Trials" }
 
-function M.open(selected)
+function M.open(selected, view)
   local items, problem = util.json({ "catalog", "--progress" })
   local lines = { "Praxis Catalog", "[j/k] Move   [Enter] Open   [q] Back", "[x] Completed" }
   local ids, seen = {}, {}
@@ -55,6 +55,10 @@ function M.open(selected)
     vim.api.nvim_win_set_cursor(0, { row, 4 })
   end
   select_row(current or first)
+  if current and view then
+    view.lnum = current
+    vim.fn.winrestview(view)
+  end
   local function move(step)
     local row = vim.api.nvim_win_get_cursor(0)[1]
     local remaining = vim.v.count1
@@ -70,17 +74,17 @@ function M.open(selected)
     end
     select_row(row)
   end
-  vim.keymap.set("n", "j", function()
-    move(1)
-  end, opts)
-  vim.keymap.set("n", "k", function()
-    move(-1)
-  end, opts)
+  for key, step in pairs({ j = 1, k = -1, ["<Down>"] = 1, ["<Up>"] = -1 }) do
+    vim.keymap.set("n", key, function()
+      move(step)
+    end, opts)
+  end
   vim.keymap.set("n", "<CR>", function()
     local id = ids[vim.api.nvim_win_get_cursor(0)[1]]
     if id then
+      local saved = vim.fn.winsaveview()
       require("praxis.challenge").open(id, function()
-        M.open(id)
+        M.open(id, saved)
       end)
     end
   end, opts)

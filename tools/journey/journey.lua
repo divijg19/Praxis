@@ -277,7 +277,7 @@ do
     tap()
     ok(
       kind .. "_requires_preview",
-      calls == "P1P1" and has(message, "total %+1") and has(message, "<leader>h: reveal")
+      calls == "P1P1" and has(message, "total %+1") and has(message, "\\h: reveal")
     )
     failure = kind
     tap()

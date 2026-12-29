@@ -502,9 +502,10 @@ after five distinct challenges have been completed.
 | `h` | Help with progression, hints and controls |
 | `q` | Return to the previous buffer or quit standalone |
 
-In the Catalog, `j` and `k` move between exercises, skipping labels and
+In the Catalog, `j` and `k` or Down and Up move between exercises, skipping labels and
 blank lines. Counts and native search work. Enter opens the selected ID;
-`q` returns from the challenge to its refreshed row and `q` again goes home.
+`q` restores the refreshed row and viewport and `q` again goes home.
+Help and practice show your configured leader (`Spc` means Space).
 `[x]` means at least one verified completion. Browsing never starts an attempt.
 
 ### Design Principles

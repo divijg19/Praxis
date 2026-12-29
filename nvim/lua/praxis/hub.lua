@@ -13,19 +13,21 @@ end
 
 local function help(target)
   page("Praxis Help", {
-    "Practice help                     [q] Back",
+    "Practice help               [q] Back",
     "",
     "Solve each Core lesson once to finish onboarding.",
     ("The suggested route moves on after %d verified solves per challenge."):format(target),
     "Explore to choose any lesson, Training exercise or Trial.",
     "",
     "In a challenge",
-    "  <leader>r  Retry from the start",
-    "  <leader>h  Preview hint cost, then press again to reveal",
+    "  " .. ui.leader() .. "r  Retry from the start",
+    "  " .. ui.leader() .. "h  Preview hint cost, then press again to reveal",
     "  q          Leave the challenge",
     "",
     "On a verified result, Enter continues and r retries.",
     "Hints affect marks only for the current attempt.",
+    "",
+    "Explore: j/k or arrows select, / searches, gg/G jump to the ends.",
   })
 end
 
