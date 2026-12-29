@@ -86,10 +86,29 @@ func main() {
 		os.Exit(1)
 	}
 	if len(os.Args) < 2 {
-		entrypoint()
+		if interactive() {
+			if err := play(""); err != nil {
+				fail("launch", err.Error())
+			}
+		} else {
+			entrypoint()
+		}
 		return
 	}
 	switch os.Args[1] {
+	case "play":
+		var id string
+		if len(os.Args) == 3 {
+			id = os.Args[2]
+			if !content.Exists(id) {
+				unknown(id)
+			}
+		} else if len(os.Args) != 2 {
+			usage("praxis play [id]")
+		}
+		if err := play(id); err != nil {
+			fail("launch", err.Error())
+		}
 	case "help":
 		help()
 	case "next":
@@ -236,6 +255,7 @@ func help() {
 	banner()
 	fmt.Println()
 	fmt.Println("Start:")
+	fmt.Println("  praxis play [id]")
 	fmt.Println("  praxis next")
 	fmt.Println("  praxis start <id>")
 	fmt.Println()

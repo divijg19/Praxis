@@ -13,7 +13,7 @@ import (
 func TestSuiteSelection(t *testing.T) {
 	for name, want := range map[string]string{
 		"smoke": "unit plugin", "plugin": "plugin", "replay": "replay", "journey": "journey",
-		"lua": "lua", "ui": "ui", "integration": "plugin lua ui replay journey", "all": "format lint unit plugin lua ui replay journey",
+		"lua": "lua", "ui": "ui", "standalone": "standalone", "integration": "plugin lua ui standalone replay journey", "all": "format lint unit plugin lua ui standalone replay journey",
 		"format": "format", "lint": "lint",
 	} {
 		got, err := selectSuites(name)

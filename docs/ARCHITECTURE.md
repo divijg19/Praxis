@@ -20,6 +20,13 @@
 
 One engine. Multiple frontends. Shared progression, content, scoring, and persistence.
 
+With terminal input and output, the bare executable launches `praxis play`.
+Redirected invocations retain text output. The binary embeds the plugin Lua
+files via `nvim/runtime.go`, copies them to a private temporary runtime, and
+launches clean Neovim with the current executable as `PRAXIS_BIN`. It passes
+the requested challenge as data, inherits the terminal and progress location,
+and removes the runtime on return. The plugin uses the same source in place.
+
 ## Go Engine
 
 The engine is a single-module Go project under `github.com/divijg19/Praxis`.

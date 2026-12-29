@@ -89,7 +89,8 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 | Command | Output | Exit | Enforced by |
 |---|---|---|---|
 | `praxis help` | CLI reference for learner commands | 0 | TestStartAndComplete |
-| `praxis` (bare) | Next challenge ID + `praxis help` hint | 0 | TestStartAndComplete |
+| `praxis play [id]` | Launch standalone practice in a terminal; optionally open one challenge | 0 / 1 | TestRedirectedLaunch |
+| `praxis` (bare) | Interactive practice on a terminal; next ID and help hint if redirected | 0 / 1 | TestRedirectedLaunch |
 | `praxis describe <id>` | JSON: `Description` struct (challenge + metadata + start position + par + hint costs) | 0 / 1 | TestDescribeFields, TestDescribeHintsCostOnly |
 | `praxis trace <id>` | Internal (dev-only, `PRAXIS_DEV=1`): canonical keystroke trace for replay | 0 / 1 | TestTraceGate |
 | `praxis catalog` | One name per line, curriculum order | 0 | TestCatalogOutputStable |

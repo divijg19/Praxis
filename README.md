@@ -4,9 +4,10 @@ Praxis teaches Vim through short, self-contained challenges: Tutorials, Training
 
 ## Install
 
-Praxis has two parts: a local Go binary and a Neovim plugin. These instructions
+The Go binary includes the standalone Lua frontend. The Neovim plugin is
+optional for practice inside your existing editor. These instructions
 use a POSIX shell, Go 1.27.4 or newer, and Neovim 0.13 (tested on Linux).
-Install both from the same checkout:
+Install the binary from a checkout:
 
 ```bash
 git clone https://github.com/divijg19/Praxis.git
@@ -17,7 +18,9 @@ export PATH="${bin:-$(go env GOPATH)/bin}:$PATH"
 praxis help
 ```
 
-Make that `PATH` change persistent in your shell profile if needed. From Neovim,
+Make that `PATH` change persistent in your shell profile if needed. Run
+`praxis` in a terminal to start. To install the optional plugin, use the same
+checkout as the binary. From Neovim,
 `:echo exepath('praxis')` should show the binary. You can also set `PRAXIS_BIN`
 to its absolute path before launching Neovim.
 
@@ -48,7 +51,10 @@ entry) and the installed binary. Your progress stays in the Praxis data director
 
 ## Quick Start
 
-Open Neovim and run `:praxis`.
+Run `praxis` or `praxis play grid_rush` in a terminal. Standalone practice
+uses clean Neovim without your configuration and shares local progress with
+the plugin. Press `q` at the root to quit. Redirected `praxis` prints text.
+With the plugin installed, open Neovim and run `:praxis`.
 
 Inside a challenge, `[<leader>r]` retries. Training and Trial challenges also
 offer `[<leader>h]` for an opt-in hint: the first press previews the cost, the

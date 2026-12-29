@@ -70,14 +70,34 @@ func TestRecoveryMessagesPreserveData(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	binPath = filepath.Join(os.TempDir(), "praxis_test")
+	dir, err := os.MkdirTemp("", "praxis tests ")
+	if err != nil {
+		panic(err)
+	}
+	binPath = filepath.Join(dir, "praxis")
 	build := exec.Command("go", "build", "-o", binPath, ".")
 	build.Stderr = os.Stderr
 	if err := build.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "build failed:", err)
+		_ = os.RemoveAll(dir)
 		os.Exit(1)
 	}
-	os.Exit(m.Run())
+	result := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(result)
+}
+
+func TestRedirectedLaunch(t *testing.T) {
+	freshProgress(t)
+	if out, code := runPraxis(t); code != 0 || !strings.Contains(out, "Next:") {
+		t.Fatalf("redirected: %d %s", code, out)
+	}
+	if out, code := runPraxis(t, "play"); code != 1 || !strings.Contains(out, "requires terminal") {
+		t.Fatalf("play: %d %s", code, out)
+	}
+	if out, code := runPraxis(t, "play", "grid_rush|quit"); code != 1 || !strings.Contains(out, "unknown challenge") {
+		t.Fatalf("invalid id: %d %s", code, out)
+	}
 }
 
 func runPraxis(t *testing.T, args ...string) (string, int) { return runPraxisStdin(t, "", args...) }

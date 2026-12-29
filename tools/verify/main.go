@@ -152,7 +152,7 @@ func (v *verifier) checkLua() error {
 }
 
 func selectSuites(name string) ([]string, error) {
-	integration := []string{"plugin", "lua", "ui", "replay", "journey"}
+	integration := []string{"plugin", "lua", "ui", "standalone", "replay", "journey"}
 	switch name {
 	case "all", "doctor":
 		return append([]string{"format", "lint", "unit"}, integration...), nil
@@ -241,6 +241,9 @@ func certify(name string) error {
 		{"ui", "attached Neovim UI", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", "tools/verify/ui.lua")
 		}},
+		{"standalone", "standalone terminal", func() error {
+			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", "tools/verify/standalone.lua")
+		}},
 		{"replay", "tools/replay/replay.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "replay", "replay.lua"))
 		}},
@@ -274,7 +277,7 @@ func certify(name string) error {
 }
 
 func main() {
-	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, smoke, integration, plugin, lua, ui, replay, journey")
+	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, smoke, integration, plugin, lua, ui, standalone, replay, journey")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()
