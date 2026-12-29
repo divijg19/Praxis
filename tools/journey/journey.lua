@@ -228,7 +228,13 @@ end
 
 do
   local hint, echo = util.hint, vim.api.nvim_echo
+  local ui = require("praxis.ui")
+  local note = ui.note
   local message, calls, failure = "", "", nil
+  ui.note = function(buf, text)
+    message = text or ""
+    note(buf, text)
+  end
   vim.api.nvim_echo = function(parts)
     message = parts[1][1]
   end
@@ -335,6 +341,7 @@ do
   ok("trial_hint_ladder", calls == "P1R1P2R2P3R3" and has(message, "All 3 hints revealed. Total cost: %+6"))
   mapped("<Leader>r")
   util.hint, vim.api.nvim_echo = hint, echo
+  ui.note = note
   press("q")
 end
 

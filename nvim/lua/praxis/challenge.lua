@@ -51,7 +51,7 @@ function M.open(id)
   local reset_challenge
   local leader = vim.g.mapleader or "\\"
   if leader == " " then
-    leader = "Space"
+    leader = "Spc"
   end
 
   local function active_prompt()
@@ -64,7 +64,22 @@ function M.open(id)
     vim.api.nvim_echo({ { "[<leader>r] Retry" .. hint .. "   [q] Back.", "MsgArea" } }, false, {})
   end
 
+  local function note(text)
+    state.note = text
+    ui.note(buf, text)
+  end
+
+  vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
+    buffer = buf,
+    callback = function()
+      if state.note and vim.api.nvim_get_current_buf() == buf then
+        note(state.note)
+      end
+    end,
+  })
+
   local function show_card(lines)
+    note(nil)
     vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
@@ -154,6 +169,7 @@ function M.open(id)
     state.capture.stop()
     pcall(vim.keymap.del, "n", "r", { buffer = buf })
     state.phase = "retry_failed"
+    note(nil)
     state.hint_shown = 0
     state.hint_total = 0
     state.preview_at = nil
@@ -181,11 +197,7 @@ function M.open(id)
     end
     local next_rung = state.hint_shown + 1
     if next_rung > state.hint_count then
-      vim.api.nvim_echo(
-        { { ("All %d hints revealed. Total cost: +%d."):format(state.hint_count, state.hint_total) } },
-        false,
-        {}
-      )
+      note(("All %d hints revealed. Total cost: +%d."):format(state.hint_count, state.hint_total))
       return
     end
 
@@ -204,32 +216,25 @@ function M.open(id)
     local label = next_rung .. "/" .. state.hint_count
     if preview then
       if not valid or hint.text ~= nil then
-        vim.api.nvim_echo({ { "Could not preview the hint. Try again." } }, false, {})
+        note("Could not preview the hint. Try again.")
         return
       end
       local message = label .. " +" .. hint.cost .. " (total +" .. hint.total_cost .. ") <leader>h: reveal"
       if vim.o.columns < 50 then
         message = label .. " +" .. hint.cost .. " total +" .. hint.total_cost .. " " .. leader .. "h reveal"
       end
+      note(nil)
       vim.api.nvim_echo({ { message } }, false, {})
       state.preview_at = position
       return
     end
     if not valid or type(hint.text) ~= "string" or not hint.text:find("%S") then
-      vim.api.nvim_echo(
-        { { "Could not confirm the reveal. Cost may be saved. <leader>h: preview again." } },
-        false,
-        {}
-      )
+      note("Could not confirm the reveal. Cost may be saved. <leader>h: preview again.")
       return
     end
     state.hint_shown = next_rung
     state.hint_total = hint.total_cost
-    vim.api.nvim_echo(
-      { { "Hint " .. label .. " (total +" .. hint.total_cost .. "): " .. hint.text } },
-      false,
-      {}
-    )
+    note("Hint " .. label .. " (total +" .. hint.total_cost .. "): " .. hint.text)
   end
 
   -- Leaving the challenge breaks the replay history. Discard the attempt
