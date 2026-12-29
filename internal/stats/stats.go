@@ -375,7 +375,8 @@ func Complete(p *Progress, e Event) (Stats, int, error) {
 }
 
 const (
-	learningMax    = 2
+	PracticeTarget = 3
+	learningMax    = PracticeTarget - 1
 	experiencedMin = 8
 )
 

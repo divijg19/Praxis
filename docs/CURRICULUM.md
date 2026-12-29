@@ -95,15 +95,14 @@ and never a separate mode.
 Praxis has one entry point and a flat set of surfaces. There is no nested
 menu hierarchy.
 
-- **`:praxis`** is the universal (re)entry point. On first launch it opens
-  the Onboarding; on later launches it opens the Hub. `:praxis <id>`
-  opens a specific challenge directly.
+- **`praxis`** in a terminal and **`:praxis`** inside Neovim share the same
+  home screen. `praxis play <id>` and `:praxis <id>` open a challenge directly.
 - **Onboarding** (first launch only) offers one primary action: `[Enter] Start
-  Onboarding` → opens the next uncompleted challenge. Once progress exists,
-  `[e]` Explore (Catalog), `[h]` About, and `[p]` View progress are also shown.
-- **Hub** is the learner's home: the threshold of practice, not a dashboard.
-   It shows Current, Progress, Direction, and Mastery, then: `[Enter]` Continue
-   to the next challenge, `[r]` Review the recommended challenge, `[q]` Back.
+  Onboarding` opens the first challenge. Both root views offer `[e]` Explore
+  and `[h]` Help. `[q]` quits standalone or returns to the previous editor buffer.
+- **Hub** shows Core completion, unique challenges completed and the next
+  exercise's verified solves toward advancement. `[Enter]` continues and
+  `[r]` opens review when a recommendation exists.
 - **Challenge** buffer: solve it to see the result, then `[r]` Retry,
    `[Enter]` Continue, `[q]` Back.
 - **Catalog** is a flat, ungated list in curriculum order. It does not group by
@@ -189,7 +188,7 @@ challenge becomes current. Mastery tiers are also count-based (see
 Tutorial is complete when every Core challenge has at least one completion;
 a challenge advances when completed three times. The full curriculum is
 complete when every challenge has three completions. At that point the Hub
-shows `Current: Complete`.
+shows `Curriculum complete.`
 
 ### When to revisit
 
@@ -206,7 +205,7 @@ Revisiting is a pedagogical tool, not a penalty. Progress is preserved when retu
 ## 7. After the Curriculum
 
 The curriculum ends when every challenge has been completed three times
-(count-based; see §6). At that point the Hub shows `Current: Complete`
+(count-based; see §6). At that point the Hub shows `Curriculum complete.`
 and the learner can press `[r]` to review the recommended challenge or
 `[q]` to finish. Any challenge may be revisited at any time for practice
 or improvement.
