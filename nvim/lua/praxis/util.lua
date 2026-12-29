@@ -234,6 +234,10 @@ end
 -- buffer"), or to the hub if none. Single owner of the back-navigation path
 -- used by the recovery screen and the hub.
 function M.return_to_previous()
+  if vim.g.praxis_standalone then
+    vim.cmd("quitall")
+    return
+  end
   M.close(vim.api.nvim_get_current_buf())
   local rb = vim.g.praxis_return_buf
   if rb and vim.api.nvim_buf_is_valid(rb) then

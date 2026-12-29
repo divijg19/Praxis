@@ -32,6 +32,34 @@ go_task("certify", "Alias for verify.", { "run", "./tools/verify" })
 go_task("coverage", "Show Go statement coverage by package.", { "test", "-count=1", "-cover", "./..." })
 go_task("doctor", "Locate certification tools.", { "run", "./tools/verify", "--suite=doctor" })
 go_task("smoke", "Run Go tests and check plugin installation.", { "run", "./tools/verify", "--suite=smoke" })
+go_task(
+  "test-tui",
+  "Exercise standalone practice in a terminal.",
+  { "run", "./tools/verify", "--suite=standalone" }
+)
+task("dev")
+set_menu({ usage = "xmake dev", description = "Launch practice with disposable progress." })
+on_run(function()
+  local dir = os.tmpfile()
+  os.mkdir(dir)
+  try({
+    function()
+      os.execv("go", { "run", "./cmd/praxis", "play" }, { envs = { XDG_DATA_HOME = dir } })
+    end,
+    catch({
+      function(err)
+        os.rm(dir)
+        raise(err)
+      end,
+    }),
+    finally({
+      function()
+        os.rm(dir)
+      end,
+    }),
+  })
+end)
+task_end()
 go_task("fmt-check", "Check Go and Lua formatting.", { "run", "./tools/verify", "--suite=format" })
 go_task(
   "lint",

@@ -38,6 +38,7 @@ function M.open(status)
   end
 
   local buf = ui.show("Praxis", lines, false)
+  vim.keymap.set("n", "q", util.return_to_previous, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "<CR>", function()
     start(next_id, buf)

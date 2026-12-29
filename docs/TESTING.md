@@ -142,6 +142,7 @@ tests and a native package startup check. For focused integration checks:
 | `xmake test-plugin` | `plugin` (native package startup) |
 | `xmake test-lua` | `lua` (isolated frontend tests) |
 | `xmake test-ui` | `ui` (attached Neovim screens at 40×12, 60×24, 80×24 and 120×40) |
+| `xmake test-tui` | `standalone` (real terminal launch outside the checkout, typed solve and cleanup) |
 | `xmake test-replay` | `replay` (canonical solutions) |
 | `xmake test-journey` | `journey` (learner paths and typed solutions) |
 | `xmake test-integration` | `integration` (all integration suites sharing one temporary binary) |
@@ -149,6 +150,9 @@ tests and a native package startup check. For focused integration checks:
 `doctor` and `smoke` are also suite names. Only the default `all` certifies a
 release. For local iteration, `xmake watch -d nvim -c "xmake test-journey"`
 watches frontend sources without watching build outputs.
+
+`xmake dev` launches standalone practice with temporary progress that is
+deleted on exit. `xmake run` uses your ordinary progress.
 
 The UI suite drives a second editor via Neovim RPC, reads rendered cells and
 checks for unexpected hit-enter prompts during practice, hints, resize,
