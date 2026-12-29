@@ -1,6 +1,54 @@
 local M = {}
 
 local notes = vim.api.nvim_create_namespace("praxis_notes")
+local style = vim.api.nvim_create_namespace("praxis_style")
+local function highlights()
+  for name, link in pairs({
+    Title = "Title",
+    Key = "Special",
+    Hint = "MoreMsg",
+    Complete = "DiagnosticOk",
+    Section = "Directory",
+  }) do
+    vim.api.nvim_set_hl(0, "Praxis" .. name, { default = true, link = link })
+  end
+end
+highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("PraxisStyle", { clear = true }),
+  callback = highlights,
+})
+
+function M.decorate(buf, lines, practice)
+  vim.api.nvim_buf_clear_namespace(buf, style, 0, -1)
+  local function mark(row, start, finish, group)
+    vim.api.nvim_buf_set_extmark(
+      buf,
+      style,
+      row - 1,
+      start,
+      { end_col = finish, hl_group = "Praxis" .. group }
+    )
+  end
+  mark(1, 0, #lines[1], lines[1] == "Run verified." and "Complete" or "Title")
+  if practice then
+    return
+  end
+  for row, line in ipairs(lines) do
+    if
+      line:match("^Next:")
+      or line:match("^First:")
+      or (row > 1 and lines[row - 1] == "" and (lines[row + 1] or ""):match("^%[[ x]%]"))
+    then
+      mark(row, 0, #line, "Section")
+    end
+    for start, key, finish in line:gmatch("()%[([^%]]+)%]()") do
+      if key ~= " " then
+        mark(row, start - 1, finish - 1, key == "x" and "Complete" or "Key")
+      end
+    end
+  end
+end
 
 -- Virtual lines keep long feedback out of the command line and the replay buffer.
 function M.note(buf, text)
@@ -8,16 +56,27 @@ function M.note(buf, text)
   if not text then
     return
   end
-  local width = vim.api.nvim_win_get_width(0) - vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff
+  local width =
+    math.max(1, vim.api.nvim_win_get_width(0) - vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff)
   local lines, line = {}, ""
   for word in text:gmatch("%S+") do
     if line ~= "" and vim.fn.strdisplaywidth(line .. " " .. word) > width then
-      table.insert(lines, { { line, "MoreMsg" } })
+      table.insert(lines, { { line, "PraxisHint" } })
       line = ""
     end
-    line = line == "" and word or line .. " " .. word
+    if vim.fn.strdisplaywidth(word) > width then
+      for _, char in ipairs(vim.fn.split(word, "\\zs")) do
+        if line ~= "" and vim.fn.strdisplaywidth(line .. char) > width then
+          table.insert(lines, { { line, "PraxisHint" } })
+          line = ""
+        end
+        line = line .. char
+      end
+    else
+      line = line == "" and word or line .. " " .. word
+    end
   end
-  table.insert(lines, { { line, "MoreMsg" } })
+  table.insert(lines, { { line, "PraxisHint" } })
   vim.api.nvim_buf_set_extmark(buf, notes, vim.api.nvim_win_get_cursor(0)[1] - 1, 0, { virt_lines = lines })
 end
 
@@ -43,6 +102,7 @@ function M.show(name, lines, modifiable)
   local old = vim.api.nvim_get_current_buf()
   local buf = M.create_buffer(name)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  M.decorate(buf, lines, name:match("^Praxis: "))
   vim.api.nvim_set_option_value("modifiable", modifiable, { buf = buf })
   vim.api.nvim_set_current_buf(buf)
   local util = require("praxis.util")

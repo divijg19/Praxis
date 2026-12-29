@@ -84,6 +84,7 @@ function M.open(id, on_back)
     note(nil)
     vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    ui.decorate(buf, lines)
     vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
   end
 
@@ -184,6 +185,7 @@ function M.open(id, on_back)
     state.preview_at = nil
     vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, state.challenge_lines)
+    ui.decorate(buf, state.challenge_lines, true)
     if not state.editable then
       vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
     end
