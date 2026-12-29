@@ -11,12 +11,6 @@ local function page(title, lines)
   vim.keymap.set("n", "q", back, { buffer = buf, silent = true, nowait = true })
 end
 
-local function explore()
-  local names, problem = util.systemlist({ "catalog" })
-  local lines = { "Praxis Catalog", "[q] Back", "" }
-  page("Praxis Catalog", vim.list_extend(lines, names or problem))
-end
-
 local function help(target)
   page("Praxis Help", {
     "Practice help                     [q] Back",
@@ -98,7 +92,9 @@ function M.open(status)
       util.continue(review.id)
     end)
   end
-  map("e", explore)
+  map("e", function()
+    require("praxis.catalog").open()
+  end)
   map("h", function()
     help(status.practice_target)
   end)

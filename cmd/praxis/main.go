@@ -126,12 +126,12 @@ func main() {
 		case 2:
 			catalog("")
 		case 3:
-			if os.Args[2] != "--ids" && os.Args[2] != "--core" && os.Args[2] != "--json" {
-				usage("praxis catalog [--ids|--core|--json]")
+			if os.Args[2] != "--ids" && os.Args[2] != "--core" && os.Args[2] != "--json" && os.Args[2] != "--progress" {
+				usage(catalogUsage)
 			}
 			catalog(os.Args[2])
 		default:
-			usage("praxis catalog [--ids|--core|--json]")
+			usage(catalogUsage)
 		}
 	case "describe":
 		if len(os.Args) != 3 {
@@ -269,7 +269,7 @@ func help() {
 	fmt.Println("  praxis status [--json]")
 	fmt.Println("  praxis stats")
 	fmt.Println("  praxis report [--json]")
-	fmt.Println("  praxis catalog [--ids|--core|--json]")
+	fmt.Println("  " + catalogUsage)
 	fmt.Println("  praxis reset")
 }
 
@@ -358,16 +358,23 @@ func trace(id string) {
 	}
 }
 
+const catalogUsage = "praxis catalog [--ids|--core|--json|--progress]"
+
 func catalog(flag string) {
-	if flag == "--json" {
+	if flag == "--json" || flag == "--progress" {
+		var progress stats.Progress
+		if flag == "--progress" {
+			progress = loadOrFail()
+		}
 		type row struct {
-			ID      string `json:"id"`
-			Name    string `json:"name"`
-			Layer   string `json:"layer"`
-			Tier    string `json:"tier"`
-			Stage   string `json:"stage"`
-			Concept string `json:"concept"`
-			Par     int    `json:"par"`
+			ID        string `json:"id"`
+			Name      string `json:"name"`
+			Layer     string `json:"layer"`
+			Tier      string `json:"tier"`
+			Stage     string `json:"stage"`
+			Concept   string `json:"concept"`
+			Par       int    `json:"par"`
+			Completed bool   `json:"completed,omitempty"`
 		}
 		rows := make([]row, 0, len(content.All()))
 		for _, c := range content.All() {
@@ -375,6 +382,7 @@ func catalog(flag string) {
 			rows = append(rows, row{
 				ID: c.ID, Name: c.Name, Layer: c.Layer, Tier: content.Tier(c.ID),
 				Stage: d.Stage, Concept: d.Concept, Par: d.Par,
+				Completed: progress.Entries[c.ID].Completions > 0,
 			})
 		}
 		if err := json.NewEncoder(os.Stdout).Encode(rows); err != nil {

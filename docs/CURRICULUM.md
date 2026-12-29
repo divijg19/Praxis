@@ -105,8 +105,9 @@ menu hierarchy.
   `[r]` opens review when a recommendation exists.
 - **Challenge** buffer: solve it to see the result, then `[r]` Retry,
    `[Enter]` Continue, `[q]` Back.
-- **Catalog** is a flat, ungated list in curriculum order. It does not group by
-  stage and does not bypass progression. It is a reference view.
+- **Catalog** is an ungated list in published order. Headings mark each change
+  of layer or Tutorial tier. Select any exercise with `j`/`k` and Enter;
+  exploration leaves the suggested progression rules unchanged.
 
 The CLI also offers an optional practice aid, not a surface or mode:
 `praxis round <seed>` lists existing challenges in a deterministic order. A

@@ -179,6 +179,33 @@ func TestCatalogJSONHasNoSpoilers(t *testing.T) {
 	}
 }
 
+func TestCatalogProgress(t *testing.T) {
+	freshProgress(t)
+	if err := stats.Mutate(func(p *stats.Progress) error {
+		p.Entries["grid_rush"] = stats.Stats{Completions: 1, Attempt: "private"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	out, code := runPraxis(t, "catalog", "--progress")
+	var rows []struct {
+		ID        string
+		Completed bool
+	}
+	ids := content.IDs()
+	if code != 0 || json.Unmarshal([]byte(out), &rows) != nil || len(rows) != len(ids) || strings.Contains(out, "private") {
+		t.Fatalf("bad catalog progress: %s", out)
+	}
+	for i, r := range rows {
+		if r.ID != ids[i] || r.Completed != (r.ID == "grid_rush") {
+			t.Fatalf("incorrect entry %d: %+v", i, r)
+		}
+	}
+	if plain, code := runPraxis(t, "catalog", "--json"); code != 0 || strings.Contains(plain, `"completed"`) {
+		t.Fatal("metadata-only catalog exposed completion state")
+	}
+}
+
 func TestDescribeFields(t *testing.T) {
 	out, code := runPraxis(t, "describe", "grid_rush")
 	if code != 0 {

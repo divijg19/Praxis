@@ -161,6 +161,7 @@ The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('pr
 | `challenge.lua` | Practice | Challenge lifecycle: open, verify, autocmds, result, retry, invalid-id recovery |
 | `ui.lua` | none | Scratch buffer creation, content helpers, `recovery()` screen |
 | `hub.lua` | Arrival and progress | Welcome, practice direction, progress, review, Help and root navigation |
+| `catalog.lua` | Explore | Map selectable rows to stable IDs from `praxis catalog --progress` and restore the selected row on Back |
 
 ### Practice Surface (challenge.lua)
 

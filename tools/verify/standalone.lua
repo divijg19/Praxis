@@ -52,7 +52,14 @@ local function session(args, steps, path, expected)
 end
 session({}, { { "", "Welcome to Praxis" }, { "", "[q] Quit" } })
 session({ "play", "grid_rush" }, { { "", "Retry" }, { "jllllll", "Run verified." }, { "q", "So far:" } })
-session({ "play" }, { { "", "So far:" }, { "", "[q] Quit" } })
+session({ "play" }, {
+  { "", "So far:" },
+  { "", "[q] Quit" },
+  { "e", "[x] Grid Rush" },
+  { "\r", "Retry" },
+  { "q", "Praxis Catalog" },
+  { "q", "So far:" },
+})
 session({ "play", "find_diw_combo" }, { { "", "Retry" }, { "q", "[q] Quit" } })
 session({ "play" }, { { "", "install Neovim" } }, "/nonexistent", 1)
 print("PASS standalone launch, isolated config, typed solve, shared progress and cleanup")

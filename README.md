@@ -61,6 +61,9 @@ Press Enter to start or continue, `h` for help or `e` to explore. One verified
 solve of each Core lesson finishes onboarding. The suggested route repeats
 each exercise until you have three verified solves.
 
+In Explore, use `j` and `k` to select any exercise and Enter to practice.
+`[x]` marks exercises solved at least once. `q` takes you back to your selection.
+
 Inside a challenge, `[<leader>r]` retries. Training and Trial challenges also
 offer `[<leader>h]` for an opt-in hint: the first press previews the cost, the
 second reveals the text. Revealed hints add key-equivalents to that attempt's
