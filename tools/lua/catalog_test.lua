@@ -28,10 +28,17 @@ press("4j")
 check("count skips headings", vim.api.nvim_win_get_cursor(0)[1] == selectable[5])
 press("4k")
 check("reverse navigation", vim.api.nvim_win_get_cursor(0)[1] == selectable[1])
+press("G")
+press("<Up>")
+check("arrow from end", vim.api.nvim_win_get_cursor(0)[1] == selectable[#items - 1])
+press("<Down>")
+check("arrow to end", vim.api.nvim_win_get_cursor(0)[1] == selectable[#items])
 press("q")
 check("browsing is inert", before == progress() and screen():find("Welcome to Praxis"))
 press("e")
 for i, item in ipairs(items) do
+  vim.cmd("normal! zz")
+  local top = vim.fn.winsaveview().topline
   local desc = assert(util.describe(item.id))
   press("<CR>")
   check("open " .. item.id, util.check_buffer(0, desc.content))
@@ -42,6 +49,7 @@ for i, item in ipairs(items) do
   end
   press("q")
   check("return " .. item.id, vim.api.nvim_win_get_cursor(0)[1] == selectable[i])
+  check("viewport " .. item.id, vim.fn.winsaveview().topline == top)
   if i == 1 then
     check("refreshed completion", vim.api.nvim_get_current_line():find("[x] ", 1, true))
   end

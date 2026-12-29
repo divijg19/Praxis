@@ -1,5 +1,13 @@
 local M = {}
 
+function M.leader()
+  local leader = vim.g.mapleader
+  if not leader or leader == "" then
+    return "\\"
+  end
+  return leader == " " and "Spc" or vim.fn.keytrans(leader)
+end
+
 local notes = vim.api.nvim_create_namespace("praxis_notes")
 local style = vim.api.nvim_create_namespace("praxis_style")
 local function highlights()

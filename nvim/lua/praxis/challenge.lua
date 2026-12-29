@@ -51,10 +51,8 @@ function M.open(id, on_back)
   }
 
   local reset_challenge
-  local leader = vim.g.mapleader or "\\"
-  if leader == " " then
-    leader = "Spc"
-  end
+  local leader = ui.leader()
+  local retry_label = "[" .. leader .. "r] Retry   [q] Back."
 
   local function active_prompt()
     if vim.o.columns < 65 then
@@ -62,8 +60,8 @@ function M.open(id, on_back)
       vim.api.nvim_echo({ { leader .. "r Retry" .. hint .. " q Back" } }, false, {})
       return
     end
-    local hint = state.hint_count > 0 and "   [<leader>h] Hint" or ""
-    vim.api.nvim_echo({ { "[<leader>r] Retry" .. hint .. "   [q] Back.", "MsgArea" } }, false, {})
+    local hint = state.hint_count > 0 and "   [" .. leader .. "h] Hint" or ""
+    vim.api.nvim_echo({ { "[" .. leader .. "r] Retry" .. hint .. "   [q] Back.", "MsgArea" } }, false, {})
   end
 
   local function note(text)
@@ -104,7 +102,7 @@ function M.open(id, on_back)
         reason,
         "No completion was recorded.",
         "",
-        "[<leader>r] Retry   [q] Back.",
+        retry_label,
       })
       return
     end
@@ -123,7 +121,7 @@ function M.open(id, on_back)
         diagnostic or "",
         "Check your progress before retrying.",
         "",
-        "[<leader>r] Retry   [q] Back.",
+        retry_label,
       })
       return
     end
@@ -194,7 +192,7 @@ function M.open(id, on_back)
     vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
     local ok, started, diagnostic = pcall(util.start, state.challenge_id)
     if not ok or not started then
-      show_card({ "Couldn't record this retry.", diagnostic or "", "[<leader>r] Retry   [q] Back." })
+      show_card({ "Couldn't record this retry.", diagnostic or "", retry_label })
       return
     end
     attempt = started
@@ -231,7 +229,14 @@ function M.open(id, on_back)
         note("Could not preview the hint. " .. (diagnostic or "Try again."))
         return
       end
-      local message = label .. " +" .. hint.cost .. " (total +" .. hint.total_cost .. ") <leader>h: reveal"
+      local message = label
+        .. " +"
+        .. hint.cost
+        .. " (total +"
+        .. hint.total_cost
+        .. ") "
+        .. leader
+        .. "h: reveal"
       if vim.o.columns < 50 then
         message = label .. " +" .. hint.cost .. " total +" .. hint.total_cost .. " " .. leader .. "h reveal"
       end
@@ -241,7 +246,10 @@ function M.open(id, on_back)
       return
     end
     if not valid or type(hint.text) ~= "string" or not hint.text:find("%S") then
-      note("Could not confirm the reveal. " .. (diagnostic or "Cost may be saved. <leader>h: preview again."))
+      note(
+        "Could not confirm the reveal. "
+          .. (diagnostic or "Cost may be saved. " .. leader .. "h: preview again.")
+      )
       return
     end
     state.hint_shown = next_rung
@@ -272,7 +280,7 @@ function M.open(id, on_back)
       show_card({
         "Practice interrupted. No completion was recorded.",
         "",
-        "[<leader>r] Retry   [q] Back.",
+        retry_label,
       })
     end,
   })
