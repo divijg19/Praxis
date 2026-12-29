@@ -6,7 +6,7 @@ local M = {}
 -- Only typed input goes to clean replay, which must solve the goal on its own.
 function M.start(buf)
   local win = vim.api.nvim_get_current_win()
-  local ns = vim.api.nvim_create_namespace("praxis_keylog")
+  local ns = vim.api.nvim_create_namespace("")
   local reveal = vim.api.nvim_replace_termcodes("<Leader>h", true, true, true)
   local retry = vim.api.nvim_replace_termcodes("<Leader>r", true, true, true)
   local keys = {}
@@ -23,10 +23,14 @@ function M.start(buf)
     if not typed or typed == "" then
       return
     end
+    if #keys >= 10000 then
+      tainted = true
+      return
+    end
     if typed:byte(1) == 0x80 then
       typed = vim.fn.keytrans(typed)
     end
-    table.insert(keys, typed)
+    table.insert(keys, typed == "\127" and "<BS>" or typed)
   end, ns)
   return {
     input_count = function()

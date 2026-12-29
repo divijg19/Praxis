@@ -95,6 +95,9 @@ function M.open(id, on_back)
     state.phase = "failed"
     if type(verdict) == "table" and verdict.verified == false then
       local reason = type(verdict.reason) == "string" and verdict.reason:gsub("[\r\n]", " ") or ""
+      if reason == "invalid key in log" or reason == "empty key log" then
+        reason = "Retry with typed Vim keys. Avoid mappings, paste and Ex commands."
+      end
       show_card({
         "Run could not be verified.",
         reason,
