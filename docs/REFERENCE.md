@@ -512,6 +512,12 @@ blank lines. Counts and native search work. Enter opens the selected ID;
 
 ## Integrity Guarantees
 
+Practice records typed Vim input for independent replay. Counts, arrows,
+search, Escape, Backspace and undo are supported. Ctrl-R is excluded because
+it can also access registers in other modes. Mappings,
+macros, paste and Ex commands are unsuitable for verification: clean replay
+must reach the goal from typed keys alone. Retry starts a fresh capture.
+
 ### Principles
 
 1. **One concept per challenge.** Every challenge has a documented primary Concept, Context, and Stage. The `curriculum` map in `internal/content/curriculum.go` is the single source of truth.
