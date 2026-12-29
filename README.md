@@ -57,6 +57,10 @@ the plugin. Press `q` at the root to quit. Redirected `praxis` prints text.
 With the plugin installed, open Neovim and run `:praxis`. Press `q` to leave
 a challenge, then `q` at the root to return to your previous editor buffer.
 
+Press Enter to start or continue, `h` for help or `e` to explore. One verified
+solve of each Core lesson finishes onboarding. The suggested route repeats
+each exercise until you have three verified solves.
+
 Inside a challenge, `[<leader>r]` retries. Training and Trial challenges also
 offer `[<leader>h]` for an opt-in hint: the first press previews the cost, the
 second reveals the text. Revealed hints add key-equivalents to that attempt's

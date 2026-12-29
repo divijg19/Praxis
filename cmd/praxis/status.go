@@ -28,16 +28,18 @@ type snapshot struct {
 		counts
 		Complete bool `json:"complete"`
 	} `json:"onboarding"`
-	Catalog counts         `json:"catalog"`
-	Starts  int            `json:"starts"`
-	Mastery map[string]int `json:"mastery"`
-	Next    *destination   `json:"next"`
-	Review  *destination   `json:"review"`
+	Catalog        counts         `json:"catalog"`
+	Starts         int            `json:"starts"`
+	PracticeTarget int            `json:"practice_target"`
+	Mastery        map[string]int `json:"mastery"`
+	Next           *destination   `json:"next"`
+	Review         *destination   `json:"review"`
 }
 
 func practiceStatus(p stats.Progress) snapshot {
 	ids := content.IDs()
 	var s snapshot
+	s.PracticeTarget = stats.PracticeTarget
 	s.Onboarding.Completed, s.Onboarding.Total = tutorialProgress(p)
 	s.Onboarding.Complete = s.Onboarding.Completed == s.Onboarding.Total
 	s.Catalog.Total = len(ids)

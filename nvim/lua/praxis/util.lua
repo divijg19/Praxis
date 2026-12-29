@@ -108,6 +108,8 @@ function M.status()
   end
   if
     not count(data.starts)
+    or not count(data.practice_target)
+    or data.practice_target < 1
     or type(data.mastery) ~= "table"
     or data.onboarding.complete ~= (data.onboarding.completed == data.onboarding.total)
   then
@@ -128,6 +130,7 @@ function M.status()
       or not d.id:match("^[%w_]+$")
       or type(d.name) ~= "string"
       or type(d.layer) ~= "string"
+      or type(d.tier) ~= "string"
       or type(d.stage) ~= "string"
       or not count(d.completions)
     then

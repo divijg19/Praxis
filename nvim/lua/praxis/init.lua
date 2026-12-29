@@ -51,8 +51,6 @@ function M.show(opts)
     local status, problem = util.status()
     if not status then
       require("praxis.ui").recovery("Praxis couldn't read your progress.", { problem, "", util.exit_label() })
-    elseif status.starts == 0 and status.catalog.completed == 0 then
-      require("praxis.onboarding").open(status)
     else
       require("praxis.hub").open(status)
     end

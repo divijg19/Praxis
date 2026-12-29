@@ -129,7 +129,7 @@ On unknown ID, stderr is `unknown challenge: <id>`.
 
 The editor uses one status request per root screen. JSON includes `onboarding`
 (completed, total, complete), `catalog` (completed, total), `starts`,
-`mastery`, `next` and `review`. Destinations are null or include ID, name,
+`mastery`, `practice_target`, `next` and `review`. Destinations are null or include ID, name,
 layer, tier, stage and completion count. Core completion and the suggested
 next challenge are independent. `stats --json` still returns saved progress.
 
@@ -471,30 +471,21 @@ The Hub is the primary surface for returning users. It answers "where am I and w
 ### Layout
 
 ```
-── Praxis ──────────────────────────────────────
+Praxis
 
-  Current: Tutorial / Search
-  So far: 4 challenges completed.
+Core Tutorial: 1/11
+So far: 1 challenge completed.
 
-  Direction:
-    Next: Find Hunter / Search
-    Review: Grid Rush / Movement
-
-  Practice mix:
-    Unseen: 44   Learning: 2   Practiced: 1   Experienced: 1
-
-  [Enter] Continue, or [r] Review.
-  [q] Back.
+Next: Grid Rush
+Tutorial / Movement
+Verified solves: 1/3 to advance
+[Enter] Continue
+[e] Explore   [h] Help   [q] Back.
 ```
 
-Three sections:
-
-| Section | Content | Source |
-|---|---|---|
-| **Current** | Current stage (stage of first un-Practiced challenge) | `praxis next`, `praxis describe` |
-| **Progress** | Positive completion statement; no denominator. `So far: N challenges completed.` | `praxis stats` |
-| **Direction** | Next challenge (by name) + stage, review recommendation (by name) + stage | `praxis next`, `praxis describe`, `praxis stats` |
-| **Practice mix** | Mastery distribution, shown only after five completions | `praxis stats` |
+Before the first start, Enter begins onboarding. Returning learners see the
+next destination and, when available, a named review. Mastery counts appear
+after five distinct challenges have been completed.
 
 ### Actions
 
@@ -502,15 +493,16 @@ Three sections:
 |---|---|
 | `<CR>` | Opens the next challenge directly (never opens Hub as intermediate step) |
 | `r` | Opens the recommended review challenge (only shown when a review is recommended) |
-| `q` | Returns to the previous buffer |
+| `e` | Explore the Catalog |
+| `h` | Help with progression, hints and controls |
+| `q` | Return to the previous buffer or quit standalone |
 
 ### Design Principles
 
 - **Hub is for orientation.** You visit it when you need context (starting Praxis, returning after a break, wondering where you are).
 - **Result screen is for momentum.** After completing a challenge, Enter goes directly to the next challenge. It never goes through the Hub.
 - **Practice flow:** Challenge → Result → Next Challenge. Navigation only when you explicitly choose it.
-- **Zero Go changes.** All data is sourced from `praxis next`, `praxis stats`,
-  and `praxis describe`.
+- **One snapshot.** The Hub receives all practice direction from `praxis status --json`.
 
 ## Integrity Guarantees
 

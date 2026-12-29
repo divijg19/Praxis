@@ -68,8 +68,8 @@ vim.fn.system({ bin, "reset", "--yes" })
 util.invoke("")
 ok("onboarding", has(snap(), "Welcome to Praxis%."))
 ok(
-  "onboarding_single_action",
-  has(snap(), "%[Enter%] Start Onboarding%.") and not has(snap(), "%[e%] Explore%.")
+  "onboarding_actions",
+  has(snap(), "%[Enter%] Start Onboarding%.") and has(snap(), "%[e%] Explore") and has(snap(), "%[h%] Help")
 )
 press("e")
 ok("catalog_open", has(snap(), "Praxis Catalog"))
@@ -139,7 +139,10 @@ for _, line in ipairs(util.systemlist({ "stats" }) or {}) do
     core_total = n
   end
 end
-ok("hub_tutorial_status", has(snap(), "Tutorial: %d+/" .. core_total .. " core%. Finish Core"))
+ok(
+  "hub_tutorial_status",
+  has(snap(), "Core Tutorial: %d+/" .. core_total) and has(snap(), "Verified solves: %d+/3 to advance")
+)
 
 -- 3b. `r` must remain available as a taught Vim command, not a retry key.
 util.invoke("replace_character_hunter")
@@ -473,9 +476,9 @@ local direction = assert(util.status())
 ok(
   "training_transition",
   direction.onboarding.complete
-    and has(snap(), "Tutorial Complete")
-    and has(snap(), "Current: " .. direction.next.layer)
-    and has(snap(), "Training composes") == (direction.next.layer == "Training")
+    and has(snap(), "Core Tutorial complete")
+    and snap():find(direction.next.name, 1, true) ~= nil
+    and has(snap(), direction.next.tier == "optional" and "Additional Lesson" or direction.next.layer)
 )
 
 -- 8. force completion of the full catalog, then completion screen
