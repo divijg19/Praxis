@@ -103,6 +103,13 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 
 ### Internal (Frontend Transport API)
 
+The editor sets `PRAXIS_ERRORS=json` on child commands. Usage, unknown ID,
+progress and replay failures then write `code` and `message` as JSON to
+stderr. Normal shell invocations retain text diagnostics. Stdout is decoded
+only after success. A failed or missing mutation response is never retried
+automatically. If the same challenge was started elsewhere, retry to start
+a new attempt or leave the other editor in control.
+
 | Command | Output | Exit | Enforced by |
 |---|---|---|---|
 | `praxis start <id>` | Silent; records effort only | 0 / 1 | TestStartAndComplete |

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 
@@ -14,14 +15,22 @@ import (
 	"github.com/divijg19/Praxis/internal/verify"
 )
 
-func usage(msg string) {
-	fmt.Fprintln(os.Stderr, "praxis: usage:", msg)
+// Keep diagnostics separate from command output, including JSON verdicts.
+func fail(code, message string) {
+	if os.Getenv("PRAXIS_ERRORS") == "json" {
+		_ = json.NewEncoder(os.Stderr).Encode(map[string]string{"code": code, "message": message})
+	} else {
+		fmt.Fprintln(os.Stderr, message)
+	}
 	os.Exit(1)
 }
 
+func usage(msg string) {
+	fail("usage", "praxis: usage: "+msg)
+}
+
 func unknown(id string) {
-	fmt.Fprintln(os.Stderr, "unknown challenge:", id)
-	os.Exit(1)
+	fail("unknown", "unknown challenge: "+id)
 }
 
 func banner() {
@@ -30,11 +39,24 @@ func banner() {
 }
 
 func progressError(action string, err error) {
-	fmt.Fprintf(os.Stderr, "praxis: could not %s progress: %v\n", action, err)
-	if errors.Is(err, stats.ErrCorrupt) || errors.Is(err, stats.ErrInvalidStats) || errors.Is(err, stats.ErrUnsupported) {
-		fmt.Fprintln(os.Stderr, "Copy progress.json somewhere safe before using `praxis reset`. Reset deletes progress and its backup.")
+	code := "progress"
+	switch {
+	case errors.Is(err, stats.ErrCorrupt), errors.Is(err, stats.ErrInvalidStats):
+		code = "corrupt"
+	case errors.Is(err, stats.ErrUnsupported):
+		code = "unsupported"
+	case errors.Is(err, stats.ErrLocked):
+		code = "locked"
+	case errors.Is(err, stats.ErrSuperseded):
+		code = "superseded"
+	case errors.Is(err, os.ErrPermission):
+		code = "permission"
 	}
-	os.Exit(1)
+	message := fmt.Sprintf("praxis: could not %s progress: %v", action, err)
+	if code == "corrupt" || code == "unsupported" {
+		message += "\nCopy progress.json somewhere safe before using `praxis reset`. Reset deletes progress and its backup."
+	}
+	fail(code, message)
 }
 
 func loadOrFail() stats.Progress {
@@ -382,8 +404,11 @@ func complete(id string, write bool, attempt string) {
 	}
 	result, err := verify.Run(id, in)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "replay failed:", err)
-		os.Exit(1)
+		code := "replay"
+		if errors.Is(err, exec.ErrNotFound) {
+			code = "verifier_missing"
+		}
+		fail(code, "replay failed: "+err.Error())
 	}
 	out := struct {
 		Verified    bool   `json:"verified"`

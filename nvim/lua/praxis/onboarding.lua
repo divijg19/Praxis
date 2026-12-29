@@ -13,11 +13,17 @@ end
 
 function M.open()
   local ui = require("praxis.ui")
-  local next_lines = util.systemlist({ "next" })
+  local next_lines, problem = util.systemlist({ "next" })
+  if not next_lines then
+    return ui.recovery("Praxis couldn't read your progress.", { problem[1], "", "[q] Back." })
+  end
   local next_id = next_lines and next_lines[1] or ""
 
   local advanced = false
-  local stats_lines = util.systemlist({ "stats" })
+  local stats_lines, errors = util.systemlist({ "stats" })
+  if not stats_lines then
+    return ui.recovery("Praxis couldn't read your progress.", { errors[1], "", "[q] Back." })
+  end
   if stats_lines then
     for _, line in ipairs(stats_lines) do
       local n = line:match("^Challenges Completed: (%d+)/")
