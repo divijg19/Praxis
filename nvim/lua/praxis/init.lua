@@ -6,26 +6,6 @@ function M.available()
   return vim.fn.executable(util.bin()) == 1
 end
 
-local function xdg_data()
-  local xdg = os.getenv("XDG_DATA_HOME")
-  if not xdg or xdg == "" then
-    xdg = os.getenv("HOME")
-    if not xdg or xdg == "" then
-      return nil
-    end
-    xdg = xdg .. "/.local/share"
-  end
-  return xdg
-end
-
-local function first_time()
-  local xdg = xdg_data()
-  if not xdg then
-    return true
-  end
-  return vim.fn.filereadable(xdg .. "/praxis/progress.json") == 0
-end
-
 -- Close every open Praxis buffer before re-entering, so a fresh screen always
 -- starts from a clean slate. Running :praxis is an explicit return to the entry
 -- point; any in-progress challenge is intentionally abandoned at that point.
@@ -56,10 +36,18 @@ function M.show(opts)
 
   if is_challenge then
     require("praxis.challenge").open(opts.args)
-  elseif first_time() then
-    require("praxis.onboarding").open()
   else
-    require("praxis.hub").open()
+    local status, problem = util.status()
+    if not status then
+      require("praxis.ui").recovery(
+        "Praxis couldn't read your progress.",
+        { problem, "", "[Enter] or [q] Back." }
+      )
+    elseif status.starts == 0 and status.catalog.completed == 0 then
+      require("praxis.onboarding").open(status)
+    else
+      require("praxis.hub").open(status)
+    end
   end
 end
 

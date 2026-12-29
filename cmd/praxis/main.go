@@ -97,6 +97,11 @@ func main() {
 			usage("praxis next")
 		}
 		next()
+	case "status":
+		if len(os.Args) != 2 && (len(os.Args) != 3 || os.Args[2] != "--json") {
+			usage("praxis status [--json]")
+		}
+		status(len(os.Args) == 3)
 	case "catalog":
 		switch len(os.Args) {
 		case 2:
@@ -241,6 +246,7 @@ func help() {
 	fmt.Println("  praxis round <seed> [--count N] [--json]")
 	fmt.Println()
 	fmt.Println("Track:")
+	fmt.Println("  praxis status [--json]")
 	fmt.Println("  praxis stats")
 	fmt.Println("  praxis report [--json]")
 	fmt.Println("  praxis catalog [--ids|--core|--json]")
@@ -529,47 +535,31 @@ func statsJSON() {
 }
 
 func statsSummary() {
-	p := loadOrFail()
-	ids := content.IDs()
-	var completed, totalStarts int
-	for _, id := range ids {
-		s, ok := p.Entries[id]
-		if !ok {
-			continue
-		}
-		if s.Completions > 0 {
-			completed++
-		}
-		totalStarts += s.Starts
-	}
-	fmt.Printf("Challenges Completed: %d/%d\n", completed, len(ids))
-	fmt.Printf("Total Starts: %d\n", totalStarts)
+	s := practiceStatus(loadOrFail())
+	fmt.Printf("Challenges Completed: %d/%d\n", s.Catalog.Completed, s.Catalog.Total)
+	fmt.Printf("Total Starts: %d\n", s.Starts)
 	fmt.Println()
-	coreDone, coreTotal := tutorialProgress(p)
-	if coreDone >= coreTotal {
+	if s.Onboarding.Complete {
 		fmt.Println("Tutorial: Complete")
 	} else {
-		fmt.Printf("Tutorial: %d/%d core\n", coreDone, coreTotal)
+		fmt.Printf("Tutorial: %d/%d core\n", s.Onboarding.Completed, s.Onboarding.Total)
 	}
 	fmt.Println()
-	dist := stats.MasteryDistribution(p, len(ids))
+	dist := s.Mastery
 	fmt.Println("Mastery:")
 	fmt.Printf("  Unseen: %d\n", dist["Unseen"])
 	fmt.Printf("  Learning: %d\n", dist["Learning"])
 	fmt.Printf("  Practiced: %d\n", dist["Practiced"])
 	fmt.Printf("  Experienced: %d\n", dist["Experienced"])
 	fmt.Println()
-	next := stats.NextChallenge(p, ids)
 	fmt.Println("Next:")
-	if next != "" {
-		d, _ := content.DescriptionFor(next)
-		fmt.Printf("  %s\n", d.Name)
+	if s.Next != nil {
+		fmt.Printf("  %s\n", s.Next.Name)
 	}
-	review := stats.RecommendedReview(p, ids)
-	if review != "" {
+	if s.Review != nil {
 		fmt.Println()
 		fmt.Println("Recommended Review:")
-		fmt.Printf("  %s\n", review)
+		fmt.Printf("  %s\n", s.Review.ID)
 	}
 }
 

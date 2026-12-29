@@ -86,6 +86,57 @@ function M.json(args)
   return data
 end
 
+function M.status()
+  local data, problem = M.json({ "status", "--json" })
+  if not data then
+    return nil, problem
+  end
+  local function count(n)
+    return type(n) == "number" and n >= 0 and n % 1 == 0
+  end
+  for _, field in ipairs({ "catalog", "onboarding" }) do
+    local values = data[field]
+    if
+      type(values) ~= "table"
+      or not count(values.total)
+      or values.total < 1
+      or not count(values.completed)
+      or values.completed > values.total
+    then
+      return nil, malformed
+    end
+  end
+  if
+    not count(data.starts)
+    or type(data.mastery) ~= "table"
+    or data.onboarding.complete ~= (data.onboarding.completed == data.onboarding.total)
+  then
+    return nil, malformed
+  end
+  for _, tier in ipairs({ "Unseen", "Learning", "Practiced", "Experienced" }) do
+    if not count(data.mastery[tier]) then
+      return nil, malformed
+    end
+  end
+  for _, key in ipairs({ "next", "review" }) do
+    local d = data[key]
+    if d == vim.NIL then
+      data[key] = nil
+    elseif
+      type(d) ~= "table"
+      or type(d.id) ~= "string"
+      or not d.id:match("^[%w_]+$")
+      or type(d.name) ~= "string"
+      or type(d.layer) ~= "string"
+      or type(d.stage) ~= "string"
+      or not count(d.completions)
+    then
+      return nil, malformed
+    end
+  end
+  return data
+end
+
 function M.describe(id)
   local desc, problem = M.json({ "describe", id })
   if not desc then

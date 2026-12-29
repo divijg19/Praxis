@@ -96,6 +96,7 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 | `praxis catalog --ids` | One challenge ID per line, curriculum order | 0 | TestCatalogFlags |
 | `praxis catalog --core` | One Core Tutorial ID per line, sorted | 0 | TestCatalogFlags |
 | `praxis next` | Next challenge ID; empty if all complete | 0 | TestStartAndComplete |
+| `praxis status [--json]` | Read-only Core and catalog counts, next and review destinations | 0 / 1 | TestPracticeStatus |
 | `praxis stats [id]` | Per-challenge or summary; `--json` for full state | 0 / 1 | TestStartAndComplete |
 | `praxis report [--json]` | Private, read-only descriptive summary derived from verified runs | 0 / 1 | TestReportEmpty, TestReportDescriptiveAndReadOnly |
 | `praxis round <seed> [--count N] [--json]` | Deterministic seeded mix of existing challenge IDs; no state | 0 / 1 | TestRoundIDs, TestRoundDeterministicAndValid, TestRoundUsageAndBounds |
@@ -122,6 +123,14 @@ a new attempt or leave the other editor in control.
 
 On unknown ID, stderr is `unknown challenge: <id>`.
 
+
+### `praxis status [--json]`
+
+The editor uses one status request per root screen. JSON includes `onboarding`
+(completed, total, complete), `catalog` (completed, total), `starts`,
+`mastery`, `next` and `review`. Destinations are null or include ID, name,
+layer, tier, stage and completion count. Core completion and the suggested
+next challenge are independent. `stats --json` still returns saved progress.
 
 ### `praxis stats [id]`
 

@@ -7,31 +7,14 @@ local function start(next_id, buf)
   if next_id and next_id ~= "" then
     require("praxis.challenge").open(next_id)
   else
-    require("praxis.hub").open()
+    util.continue("")
   end
 end
 
-function M.open()
+function M.open(status)
   local ui = require("praxis.ui")
-  local next_lines, problem = util.systemlist({ "next" })
-  if not next_lines then
-    return ui.recovery("Praxis couldn't read your progress.", { problem[1], "", "[q] Back." })
-  end
-  local next_id = next_lines and next_lines[1] or ""
-
-  local advanced = false
-  local stats_lines, errors = util.systemlist({ "stats" })
-  if not stats_lines then
-    return ui.recovery("Praxis couldn't read your progress.", { errors[1], "", "[q] Back." })
-  end
-  if stats_lines then
-    for _, line in ipairs(stats_lines) do
-      local n = line:match("^Challenges Completed: (%d+)/")
-      if n and tonumber(n) > 0 then
-        advanced = true
-      end
-    end
-  end
+  local next_id = status.next and status.next.id
+  local advanced = status.catalog.completed > 0
 
   local lines = {
     "── Praxis ──",
@@ -75,7 +58,7 @@ function M.open()
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = cat_buf })
     vim.keymap.set("n", "q", function()
       util.close(cat_buf)
-      M.open()
+      util.continue("")
     end, { buffer = cat_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
@@ -111,13 +94,13 @@ function M.open()
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = about_buf })
     vim.keymap.set("n", "q", function()
       util.close(about_buf)
-      M.open()
+      util.continue("")
     end, { buffer = about_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "p", function()
     util.close(buf)
-    require("praxis.hub").open()
+    require("praxis.hub").open(status)
   end, { buffer = buf, nowait = true, silent = true })
 end
 
