@@ -1,44 +1,61 @@
 set_project("praxis")
 
 target("praxis")
-    set_kind("phony")
-    on_build(function ()
-        os.execv("go", {"build", "-o", is_host("windows") and "praxis.exe" or "praxis", "./cmd/praxis"})
-    end)
-    on_run(function ()
-        os.execv("go", {"run", "./cmd/praxis"})
-    end)
-    on_clean(function ()
-        local binary = is_host("windows") and "praxis.exe" or "praxis"
-        if os.isfile(binary) then
-            os.rm(binary)
-        end
-    end)
+set_kind("phony")
+on_build(function()
+  os.execv("go", { "build", "-o", is_host("windows") and "praxis.exe" or "praxis", "./cmd/praxis" })
+end)
+on_run(function()
+  os.execv("go", { "run", "./cmd/praxis" })
+end)
+on_clean(function()
+  local binary = is_host("windows") and "praxis.exe" or "praxis"
+  if os.isfile(binary) then
+    os.rm(binary)
+  end
+end)
 target_end()
 
 local function go_task(name, description, args)
-    task(name)
-        set_menu {usage = "xmake " .. name, description = description}
-        on_run(function ()
-            os.execv("go", args)
-        end)
-    task_end()
+  task(name)
+  set_menu({ usage = "xmake " .. name, description = description })
+  on_run(function()
+    os.execv("go", args)
+  end)
+  task_end()
 end
 
-go_task("test", "Run uncached Go tests.", {"test", "./...", "-count=1"})
-go_task("race", "Run Go tests with race detection.", {"test", "-race", "./..."})
-go_task("verify", "Run full certification.", {"run", "./tools/verify"})
-go_task("certify", "Alias for verify.", {"run", "./tools/verify"})
-go_task("coverage", "Show Go statement coverage by package.", {"test", "-count=1", "-cover", "./..."})
-go_task("doctor", "Locate certification tools.", {"run", "./tools/verify", "--suite=doctor"})
-go_task("smoke", "Run Go tests and check plugin installation.", {"run", "./tools/verify", "--suite=smoke"})
-for _, suite in ipairs({"plugin", "lua", "replay", "journey", "integration"}) do
-    go_task("test-" .. suite, "Run the " .. suite .. " suite.", {"run", "./tools/verify", "--suite=" .. suite})
+go_task("test", "Run uncached Go tests.", { "test", "./...", "-count=1" })
+go_task("race", "Run Go tests with race detection.", { "test", "-race", "./..." })
+go_task("verify", "Run full certification.", { "run", "./tools/verify" })
+go_task("certify", "Alias for verify.", { "run", "./tools/verify" })
+go_task("coverage", "Show Go statement coverage by package.", { "test", "-count=1", "-cover", "./..." })
+go_task("doctor", "Locate certification tools.", { "run", "./tools/verify", "--suite=doctor" })
+go_task("smoke", "Run Go tests and check plugin installation.", { "run", "./tools/verify", "--suite=smoke" })
+go_task("fmt-check", "Check Go and Lua formatting.", { "run", "./tools/verify", "--suite=format" })
+go_task(
+  "lint",
+  "Run Go diagnostics and load Lua modules in Neovim.",
+  { "run", "./tools/verify", "--suite=lint" }
+)
+task("fmt")
+set_menu({ usage = "xmake fmt", description = "Format Go and Lua sources in place." })
+on_run(function()
+  os.execv("gofmt", { "-w", "." })
+  os.execv("stylua", { "--verify", "." })
+end)
+task_end()
+for _, suite in ipairs({ "plugin", "lua", "replay", "journey", "integration" }) do
+  go_task(
+    "test-" .. suite,
+    "Run the " .. suite .. " suite.",
+    { "run", "./tools/verify", "--suite=" .. suite }
+  )
 end
 
 task("install-tools")
-    set_menu {usage = "xmake install-tools", description = "Install the CI linter."}
-    on_run(function ()
-        local version = os.getenv("GOLANGCI_LINT_VERSION") or "v2.15.0"
-        os.execv("go", {"install", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@" .. version})
-    end)
+set_menu({ usage = "xmake install-tools", description = "Install the CI linter." })
+on_run(function()
+  local version = os.getenv("GOLANGCI_LINT_VERSION") or "v2.15.0"
+  os.execv("go", { "install", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@" .. version })
+end)

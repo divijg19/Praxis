@@ -5,14 +5,14 @@ local util = require("praxis.util")
 local function start(next_id, buf)
   util.close(buf)
   if next_id and next_id ~= "" then
-    require('praxis.challenge').open(next_id)
+    require("praxis.challenge").open(next_id)
   else
-    require('praxis.hub').open()
+    require("praxis.hub").open()
   end
 end
 
 function M.open()
-  local ui = require('praxis.ui')
+  local ui = require("praxis.ui")
   local next_lines = util.systemlist({ "next" })
   local next_id = next_lines and next_lines[1] or ""
 
@@ -21,7 +21,9 @@ function M.open()
   if stats_lines then
     for _, line in ipairs(stats_lines) do
       local n = line:match("^Challenges Completed: (%d+)/")
-      if n and tonumber(n) > 0 then advanced = true end
+      if n and tonumber(n) > 0 then
+        advanced = true
+      end
     end
   end
 
@@ -109,7 +111,7 @@ function M.open()
 
   vim.keymap.set("n", "p", function()
     util.close(buf)
-    require('praxis.hub').open()
+    require("praxis.hub").open()
   end, { buffer = buf, nowait = true, silent = true })
 end
 

@@ -99,7 +99,15 @@ go run ./tools/verify
 
 Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, native installation, replay (the entire catalog), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
 
-External binaries (`golangci-lint`, `nvim`) are resolved from `PATH`; they are not pinned as module dependencies. Install the linter with `xmake install-tools` (CI does the same). The gate builds one `praxis` binary into a temporary directory and passes it to both harnesses.
+Install [StyLua 2.7.0](https://github.com/JohnnyMorganz/StyLua/releases/tag/v2.7.0)
+and Neovim on `PATH`. Use `xmake install-tools` for the Go linter. The gate
+builds one `praxis` binary into a temporary directory for integration tests.
+
+`xmake fmt-check` checks Go and Lua formatting without writing files.
+`xmake fmt` explicitly rewrites both, including XMake and embedded Lua.
+Editors should use `stylua.toml` (Lua 5.1 syntax shared with Neovim's LuaJIT).
+`xmake lint` builds and checks Go, compiles Lua harnesses, and requires all
+frontend modules inside Neovim. Direct suite names are `format` and `lint`.
 
 ### Developer tasks
 

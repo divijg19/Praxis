@@ -10,7 +10,9 @@ local function xdg_data()
   local xdg = os.getenv("XDG_DATA_HOME")
   if not xdg or xdg == "" then
     xdg = os.getenv("HOME")
-    if not xdg or xdg == "" then return nil end
+    if not xdg or xdg == "" then
+      return nil
+    end
     xdg = xdg .. "/.local/share"
   end
   return xdg
@@ -18,7 +20,9 @@ end
 
 local function first_time()
   local xdg = xdg_data()
-  if not xdg then return true end
+  if not xdg then
+    return true
+  end
   return vim.fn.filereadable(xdg .. "/praxis/progress.json") == 0
 end
 

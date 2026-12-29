@@ -16,7 +16,10 @@ check("byte column", util.byte_to_char("α🙂b", 6) == 2)
 check("exact content", util.check_buffer(buf, { "α🙂b" }) and not util.check_buffer(buf, { "α🙂b " }))
 util.close(original)
 check("preserve namesake", vim.api.nvim_buf_is_valid(original) and vim.bo[original].modified)
-check("injected executable", util.bin() == vim.env.PRAXIS_BIN and util.describe("grid_rush").id == "grid_rush")
+check(
+  "injected executable",
+  util.bin() == vim.env.PRAXIS_BIN and util.describe("grid_rush").id == "grid_rush"
+)
 check("unknown challenge", util.describe("absent") == nil)
 vim.env.PRAXIS_BIN = nil
 check("path lookup", util.bin() == "praxis")

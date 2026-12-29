@@ -27,6 +27,9 @@ jobs:
         run: |
           xmake install-tools
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip -o "$RUNNER_TEMP/stylua.zip"
+          echo "0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849  $RUNNER_TEMP/stylua.zip" | sha256sum -c -
+          unzip -o "$RUNNER_TEMP/stylua.zip" stylua -d "$(go env GOPATH)/bin"
 
       - name: Check XMake build and cleanup
         run: |
@@ -39,6 +42,7 @@ jobs:
         run: |
           go version
           golangci-lint version
+          stylua --version
 
       - name: Install Neovim
         uses: rhysd/action-setup-vim@v1

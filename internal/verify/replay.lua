@@ -16,10 +16,14 @@ vim.bo[buf].modifiable = desc.verify ~= "cursor"
 vim.api.nvim_win_set_cursor(0, { desc.start_row, desc.start_col })
 
 local function solved()
-  if vim.api.nvim_get_current_buf() ~= buf or vim.fn.mode(1) ~= "n" then return false end
+  if vim.api.nvim_get_current_buf() ~= buf or vim.fn.mode(1) ~= "n" then
+    return false
+  end
   if desc.verify == "cursor" then
     local r, byte_col = unpack(vim.api.nvim_win_get_cursor(0))
-    if r == 1 then return false end
+    if r == 1 then
+      return false
+    end
     return vim.fn.strcharpart(vim.api.nvim_get_current_line():sub(byte_col + 1), 0, 1) == desc.target
   end
   return vim.api.nvim_buf_line_count(buf) == #desc.result
@@ -35,13 +39,19 @@ if not already then
   local marker = vim.api.nvim_replace_termcodes("<Ignore>", true, true, true)
   local consumed = 0
   local ns = vim.on_key(function(key, typed)
-    if matched > 0 then return "" end
-    if typed == "" then return end
+    if matched > 0 then
+      return ""
+    end
+    if typed == "" then
+      return
+    end
     if consumed > 0 and solved() then
       matched = consumed
       return ""
     end
-    if key ~= marker then consumed = consumed + 1 end
+    if key ~= marker then
+      consumed = consumed + 1
+    end
   end)
   local input = vim.api.nvim_replace_termcodes(table.concat(keys), true, true, true)
   vim.api.nvim_feedkeys(input .. marker, "ntx", false)
@@ -52,7 +62,8 @@ local final_lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 
 local verdict = {
   verified = verified,
-  reason = verified and "goal reached" or (already and "goal already satisfied at start" or "goal not reached"),
+  reason = verified and "goal reached"
+    or (already and "goal already satisfied at start" or "goal not reached"),
   keys = matched,
   edits = verified and not vim.deep_equal(desc.content, final_lines) and 1 or 0,
   par = desc.par or 0,

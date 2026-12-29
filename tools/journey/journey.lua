@@ -26,7 +26,9 @@ end
 local function snap()
   return table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_get_current_buf(), 0, -1, false), "\n")
 end
-local function has(t, p) return t:match(p) ~= nil end
+local function has(t, p)
+  return t:match(p) ~= nil
+end
 local function count_praxis()
   local n = 0
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
@@ -45,7 +47,9 @@ end
 local function solve(id)
   local d = util.describe(id)
   local tr = trace(id)
-  if type(d) ~= "table" or type(tr) ~= "table" or type(d.content) ~= "table" then return false end
+  if type(d) ~= "table" or type(tr) ~= "table" or type(d.content) ~= "table" then
+    return false
+  end
   local row = math.max(1, math.min(tr.start_row, #d.content))
   local line = d.content[row] or ""
   local col = math.max(0, math.min(tr.start_col, #line))
@@ -63,7 +67,10 @@ end
 vim.fn.system({ bin, "reset", "--yes" })
 util.invoke("")
 ok("onboarding", has(snap(), "Welcome to Praxis%."))
-ok("onboarding_single_action", has(snap(), "%[Enter%] Start Onboarding%.") and not has(snap(), "%[e%] Explore%."))
+ok(
+  "onboarding_single_action",
+  has(snap(), "%[Enter%] Start Onboarding%.") and not has(snap(), "%[e%] Explore%.")
+)
 press("e")
 ok("catalog_open", has(snap(), "Praxis Catalog"))
 press("q")
@@ -74,10 +81,14 @@ local round_ids = util.systemlist({ "round", "journey-seed", "--count", "3" }) o
 local round_again = util.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
 local catalog_ids = util.systemlist({ "catalog", "--ids" }) or {}
 local known_ids = {}
-for _, id in ipairs(catalog_ids) do known_ids[id] = true end
+for _, id in ipairs(catalog_ids) do
+  known_ids[id] = true
+end
 local round_valid = #round_ids == 3
 for _, id in ipairs(round_ids) do
-  if not known_ids[id] then round_valid = false end
+  if not known_ids[id] then
+    round_valid = false
+  end
 end
 ok("round_deterministic", table.concat(round_ids, ",") == table.concat(round_again, ","))
 ok("round_ids_valid", round_valid)
@@ -99,7 +110,10 @@ ok("cursor_tutorial_solved", solve("grid_rush"))
 ok("cursor_tutorial_result", has(snap(), "Run verified%."))
 ok("tutorial_result_no_metrics", not has(snap(), "Edits:"))
 press("<CR>")
-ok("cursor_tutorial_continue", not has(snap(), "Unknown challenge") and not has(snap(), "executable not found"))
+ok(
+  "cursor_tutorial_continue",
+  not has(snap(), "Unknown challenge") and not has(snap(), "executable not found")
+)
 
 -- 3. buffer Tutorial: solve via real validation path, then escape
 util.invoke("delete_character_hunter")
@@ -111,7 +125,9 @@ ok("buffer_tutorial_result", has(snap(), "Run verified%."))
 local persisted = vim.fn.systemlist({ bin, "stats", "delete_character_hunter" })
 local saved = false
 for _, l in ipairs(persisted) do
-  if l:match("^Completions: (%d+)") and tonumber(l:match("(%d+)")) >= 1 then saved = true end
+  if l:match("^Completions: (%d+)") and tonumber(l:match("(%d+)")) >= 1 then
+    saved = true
+  end
 end
 ok("buffer_tutorial_persisted", saved)
 press("q")
@@ -119,7 +135,9 @@ ok("buffer_tutorial_escape", has(snap(), "So far:"))
 local core_total = "0"
 for _, line in ipairs(util.systemlist({ "stats" }) or {}) do
   local n = line:match("^Tutorial: %d+/(%d+) core")
-  if n then core_total = n end
+  if n then
+    core_total = n
+  end
 end
 ok("hub_tutorial_status", has(snap(), "Tutorial: %d+/" .. core_total .. " core%. Finish Core"))
 
@@ -137,8 +155,10 @@ util.invoke("find_diw_combo")
 local preview = util.hint("find_diw_combo", 1, true) or {}
 ok("hint_preview", preview.cost == 1 and preview.text == nil)
 local revealed = util.hint("find_diw_combo", 1, false) or {}
-ok("hint_reveal", has(revealed.text or "", "A word can be selected")
-  and vim.fn.maparg("<Leader>h", "n") ~= "")
+ok(
+  "hint_reveal",
+  has(revealed.text or "", "A word can be selected") and vim.fn.maparg("<Leader>h", "n") ~= ""
+)
 local hinted_desc = util.describe("find_diw_combo")
 ok("hint_solve_par", solve("find_diw_combo") and has(snap(), "Keys: " .. hinted_desc.par))
 press("r")
@@ -178,13 +198,18 @@ ok("trial_escape", has(snap(), "So far:"))
 
 -- 5b. Report verified keys and marks without an edit-count metric.
 util.invoke("find_diw_combo")
-ok("verified_metrics", solve("find_diw_combo") and has(snap(), "Keys: 5")
-  and has(snap(), "Marks:") and not has(snap(), "Edits:"))
+ok(
+  "verified_metrics",
+  solve("find_diw_combo") and has(snap(), "Keys: 5") and has(snap(), "Marks:") and not has(snap(), "Edits:")
+)
 press("q")
 
 -- 5c. Insert-mode changes include the return to Normal mode.
 util.invoke("find_ciw_combo")
-ok("insert_mode_verified_keys", solve("find_ciw_combo") and has(snap(), "Keys: " .. util.describe("find_ciw_combo").par))
+ok(
+  "insert_mode_verified_keys",
+  solve("find_ciw_combo") and has(snap(), "Keys: " .. util.describe("find_ciw_combo").par)
+)
 press("q")
 
 -- 6. mid-challenge escape from a fresh challenge (recovery)
@@ -204,11 +229,17 @@ end
 do
   local hint, echo = util.hint, vim.api.nvim_echo
   local message, calls, failure = "", "", nil
-  vim.api.nvim_echo = function(parts) message = parts[1][1] end
+  vim.api.nvim_echo = function(parts)
+    message = parts[1][1]
+  end
   util.hint = function(id, level, preview)
     calls = calls .. (preview and "P" or "R") .. level
-    if failure == "missing" then return nil end
-    if failure == "empty" then return {} end
+    if failure == "missing" then
+      return nil
+    end
+    if failure == "empty" then
+      return {}
+    end
     if failure == "lost" then
       local result = hint(id, level, preview)
       result.text = nil
@@ -221,8 +252,12 @@ do
     end
     return hint(id, level, preview)
   end
-  local function tap() mapped("<Leader>h") end
-  local function progress() return table.concat(util.systemlist({ "stats", "--json" }), "") end
+  local function tap()
+    mapped("<Leader>h")
+  end
+  local function progress()
+    return table.concat(util.systemlist({ "stats", "--json" }), "")
+  end
   util.invoke("find_diw_combo")
   local before = progress()
   for _, kind in ipairs({ "missing", "empty", "level", "count", "cost", "total_cost", "text" }) do
@@ -231,7 +266,10 @@ do
     ok(kind .. "_preview_feedback", has(message, "Could not preview"))
     failure = nil
     tap()
-    ok(kind .. "_requires_preview", calls == "P1P1" and has(message, "total %+1") and has(message, "<leader>h: reveal"))
+    ok(
+      kind .. "_requires_preview",
+      calls == "P1P1" and has(message, "total %+1") and has(message, "<leader>h: reveal")
+    )
     failure = kind
     tap()
     ok(kind .. "_reveal_feedback", calls == "P1P1R1" and has(message, "Could not confirm"))
@@ -253,7 +291,10 @@ do
   tap()
   failure = "lost"
   tap()
-  ok("lost_reveal_after_save", has(message, "Cost may be saved") and progress():find('"find_diw_combo":1', 1, true))
+  ok(
+    "lost_reveal_after_save",
+    has(message, "Cost may be saved") and progress():find('"find_diw_combo":1', 1, true)
+  )
   failure = nil
   calls = ""
   tap()
@@ -263,13 +304,22 @@ do
   ok("second_hint_preview", has(message, "%+2") and has(message, "total %+3"))
   tap()
   tap()
-  ok("hint_exhausted", calls == "P1R1P2R2" and has(message, "All 2 hints revealed. Total cost: %+3")
-    and progress():find('"find_diw_combo":2', 1, true))
+  ok(
+    "hint_exhausted",
+    calls == "P1R1P2R2"
+      and has(message, "All 2 hints revealed. Total cost: %+3")
+      and progress():find('"find_diw_combo":2', 1, true)
+  )
   mapped("fddiw")
   vim.cmd("doautocmd TextChanged")
   tap()
-  ok("hint_cost_and_capture", calls == "P1R1P2R2" and has(snap(), "Keys: 5") and has(snap(), "Hints: %+3")
-    and has(snap(), "Marks: %*%-%-"))
+  ok(
+    "hint_cost_and_capture",
+    calls == "P1R1P2R2"
+      and has(snap(), "Keys: 5")
+      and has(snap(), "Hints: %+3")
+      and has(snap(), "Marks: %*%-%-")
+  )
   mapped("r")
   calls = ""
   tap()
@@ -279,7 +329,9 @@ do
   ok("preview_only_solve", calls == "P1" and has(snap(), "Marks: %*%*%*") and not has(snap(), "Hints:"))
   util.invoke("trial_find_delete")
   calls = ""
-  for _ = 1, 7 do tap() end
+  for _ = 1, 7 do
+    tap()
+  end
   ok("trial_hint_ladder", calls == "P1R1P2R2P3R3" and has(message, "All 3 hints revealed. Total cost: %+6"))
   mapped("<Leader>r")
   util.hint, vim.api.nvim_echo = hint, echo
@@ -334,8 +386,10 @@ vim.api.nvim_buf_set_lines(user_buf, 0, -1, false, { "unsaved user work" })
 vim.api.nvim_set_option_value("modified", true, { buf = user_buf })
 vim.api.nvim_set_current_buf(user_buf)
 util.invoke("")
-ok("user_buffer_preserved", vim.api.nvim_buf_is_valid(user_buf)
-  and vim.api.nvim_get_option_value("modified", { buf = user_buf }))
+ok(
+  "user_buffer_preserved",
+  vim.api.nvim_buf_is_valid(user_buf) and vim.api.nvim_get_option_value("modified", { buf = user_buf })
+)
 
 -- A clean file named exactly "Praxis" must be kept; our buffer gets a unique name.
 local clean_buf = vim.api.nvim_create_buf(false, false)
@@ -370,8 +424,12 @@ ok("one_owned_surface", count_praxis() == 1)
 press("q")
 ok("scratch_return", vim.api.nvim_get_current_buf() == notes and count_praxis() == 0)
 for b, text in pairs({ [notes] = "personal notes", [collision] = "unrelated" }) do
-  ok("preserve_" .. text, vim.api.nvim_buf_is_loaded(b)
-    and vim.api.nvim_buf_get_lines(b, 0, -1, false)[1] == text and not util.is_scratch(b))
+  ok(
+    "preserve_" .. text,
+    vim.api.nvim_buf_is_loaded(b)
+      and vim.api.nvim_buf_get_lines(b, 0, -1, false)[1] == text
+      and not util.is_scratch(b)
+  )
 end
 
 -- 7. invalid challenge id -> recovery screen, not Lua error
@@ -410,7 +468,9 @@ ok("training_transition", has(snap(), "Onboarding complete%. Training composes w
 local guard = 0
 while guard < 300 do
   local nid = vim.fn.systemlist({ bin, "next" })[1] or ""
-  if nid == "" then break end
+  if nid == "" then
+    break
+  end
   vim.fn.system({ bin, "dev", "mark-complete", nid, "3" })
   guard = guard + 1
 end
@@ -419,7 +479,9 @@ ok("completion_shown", has(snap(), "Curriculum complete%."))
 local completed_total = "0"
 for _, line in ipairs(util.systemlist({ "stats" }) or {}) do
   local n = line:match("^Challenges Completed: (%d+)/(%d+)")
-  if n then completed_total = n end
+  if n then
+    completed_total = n
+  end
 end
 ok("completion_progress", has(snap(), "So far: " .. completed_total .. " challenges completed%."))
 
@@ -435,15 +497,23 @@ vim.fn.writefile({ "{broken" }, data_home .. "/praxis/progress.json")
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Leader>r", true, true, true), "mxt", false)
 ok("failed_retry_stops_capture", has(snap(), "Couldn't record this retry") and vim.on_key() == listeners)
 util.invoke("")
-ok("corrupt_progress_recovery", has(snap(), "couldn't read your progress%.")
-  and has(snap(), "corrupt progress file") and has(snap(), "no new backup saved"))
+ok(
+  "corrupt_progress_recovery",
+  has(snap(), "couldn't read your progress%.")
+    and has(snap(), "corrupt progress file")
+    and has(snap(), "no new backup saved")
+)
 vim.fn.system({ bin, "reset", "--yes" })
 
 -- 9c. unsupported version -> recovery, never a false "complete" Hub.
 vim.fn.writefile({ '{"format":99,"entries":{}}' }, data_home .. "/praxis/progress.json")
 util.invoke("")
-ok("unknown_version_recovery", has(snap(), "couldn't read your progress%.")
-  and has(snap(), "unsupported progress format 99") and has(snap(), "backup saved to"))
+ok(
+  "unknown_version_recovery",
+  has(snap(), "couldn't read your progress%.")
+    and has(snap(), "unsupported progress format 99")
+    and has(snap(), "backup saved to")
+)
 vim.fn.system({ bin, "reset", "--yes" })
 
 -- 10. missing binary -> recovery screen (graceful, no false completion)
