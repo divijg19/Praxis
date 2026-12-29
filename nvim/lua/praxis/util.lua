@@ -230,20 +230,34 @@ function M.continue(id)
   M.invoke(id)
 end
 
--- Return to the buffer that was active before Praxis opened (the "return
--- buffer"), or to the hub if none. Single owner of the back-navigation path
--- used by the recovery screen and the hub.
+function M.exit_label()
+  return M.standalone and "[q] Quit." or "[q] Back."
+end
+
 function M.return_to_previous()
-  if vim.g.praxis_standalone then
+  if M.standalone then
     vim.cmd("quitall")
     return
   end
-  M.close(vim.api.nvim_get_current_buf())
-  local rb = vim.g.praxis_return_buf
-  if rb and vim.api.nvim_buf_is_valid(rb) then
-    vim.api.nvim_set_current_buf(rb)
+  local owned = vim.api.nvim_get_current_buf()
+  local origin = vim.w.praxis_origin
+  vim.w.praxis_origin = nil
+  if
+    origin
+    and origin.win
+    and vim.api.nvim_win_is_valid(origin.win)
+    and origin.win ~= vim.api.nvim_get_current_win()
+  then
+    vim.api.nvim_win_close(0, false)
+    vim.api.nvim_set_current_win(origin.win)
+  elseif origin and vim.api.nvim_buf_is_valid(origin.buf) then
+    vim.api.nvim_set_current_buf(origin.buf)
+    vim.fn.winrestview(origin.view)
   else
-    M.invoke("")
+    vim.cmd("enew")
+  end
+  if #vim.fn.win_findbuf(owned) == 0 then
+    M.close(owned)
   end
 end
 

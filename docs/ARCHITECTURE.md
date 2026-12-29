@@ -225,6 +225,12 @@ is visible at a time. The loop:
    and failed retries offer `<leader>r` and `q` (Back). Capture resumes only
    after a successful start.
 
+At the root, `q` exits a standalone session or restores the plugin window's
+original buffer and view. Each window tracks its own origin. If hiding a user
+buffer could discard it, Praxis opens a temporary split and closes that split
+on return. Re-entry collects hidden owned buffers and preserves Praxis screens
+still visible in other windows or tabs.
+
 `ui.create_buffer` sets `b:praxis_owned` and suffixes conflicting names
 ("Praxis 2"). Cleanup requires both the ownership marker and `nofile` type.
 Unrelated scratch buffers and files keep their contents and names.

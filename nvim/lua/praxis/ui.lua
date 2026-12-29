@@ -40,10 +40,15 @@ function M.create_buffer(name)
 end
 
 function M.show(name, lines, modifiable)
+  local old = vim.api.nvim_get_current_buf()
   local buf = M.create_buffer(name)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.api.nvim_set_option_value("modifiable", modifiable, { buf = buf })
   vim.api.nvim_set_current_buf(buf)
+  local util = require("praxis.util")
+  if util.is_scratch(old) and #vim.fn.win_findbuf(old) == 0 then
+    util.close(old)
+  end
   return buf
 end
 

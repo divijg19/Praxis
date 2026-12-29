@@ -6,19 +6,30 @@ function M.available()
   return vim.fn.executable(util.bin()) == 1
 end
 
--- Close every open Praxis buffer before re-entering, so a fresh screen always
--- starts from a clean slate. Running :praxis is an explicit return to the entry
--- point; any in-progress challenge is intentionally abandoned at that point.
+-- Visible surfaces may belong to a different window or tab.
 local function close_orphans()
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    util.close(b)
+    if util.is_scratch(b) and #vim.fn.win_findbuf(b) == 0 then
+      util.close(b)
+    end
   end
 end
 
 function M.show(opts)
   local cur = vim.api.nvim_get_current_buf()
-  if not util.is_scratch(cur) then
-    vim.g.praxis_return_buf = cur
+  if not util.is_scratch(cur) and not util.standalone then
+    local origin = { buf = cur, view = vim.fn.winsaveview() }
+    -- Hiding a wipe/delete buffer would discard its contents.
+    if
+      (vim.bo[cur].bufhidden ~= "" and vim.bo[cur].bufhidden ~= "hide")
+      or vim.wo.winfixbuf
+      or (vim.bo[cur].modified and not vim.o.hidden)
+    then
+      origin.win = vim.api.nvim_get_current_win()
+      vim.cmd("split")
+      vim.wo.winfixbuf = false
+    end
+    vim.w.praxis_origin = origin
   end
 
   close_orphans()
@@ -27,7 +38,7 @@ function M.show(opts)
     require("praxis.ui").recovery("Praxis isn't installed.", {
       "Install or build Praxis, then run :praxis again.",
       "",
-      "[Enter] or [q] Back.",
+      util.exit_label(),
     })
     return
   end
@@ -39,10 +50,7 @@ function M.show(opts)
   else
     local status, problem = util.status()
     if not status then
-      require("praxis.ui").recovery(
-        "Praxis couldn't read your progress.",
-        { problem, "", "[Enter] or [q] Back." }
-      )
+      require("praxis.ui").recovery("Praxis couldn't read your progress.", { problem, "", util.exit_label() })
     elseif status.starts == 0 and status.catalog.completed == 0 then
       require("praxis.onboarding").open(status)
     else

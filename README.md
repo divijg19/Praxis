@@ -54,7 +54,8 @@ entry) and the installed binary. Your progress stays in the Praxis data director
 Run `praxis` or `praxis play grid_rush` in a terminal. Standalone practice
 uses clean Neovim without your configuration and shares local progress with
 the plugin. Press `q` at the root to quit. Redirected `praxis` prints text.
-With the plugin installed, open Neovim and run `:praxis`.
+With the plugin installed, open Neovim and run `:praxis`. Press `q` to leave
+a challenge, then `q` at the root to return to your previous editor buffer.
 
 Inside a challenge, `[<leader>r]` retries. Training and Trial challenges also
 offer `[<leader>h]` for an opt-in hint: the first press previews the cost, the
