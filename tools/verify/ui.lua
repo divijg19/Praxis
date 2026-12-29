@@ -40,6 +40,7 @@ local function exercise(width, height)
   end
   local function run()
     rpc("ui_attach", width, height, { rgb = true })
+    rpc("exec_lua", "vim.o.background = ...", { width <= 60 and "light" or "dark" })
     rpc(
       "exec_lua",
       [[vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/nvim")
@@ -93,3 +94,4 @@ exercise(40, 12)
 exercise(60, 24)
 exercise(80, 24)
 exercise(120, 40)
+exercise(160, 16)

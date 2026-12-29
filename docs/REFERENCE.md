@@ -467,6 +467,10 @@ Verified results are persisted; unverified runs write nothing.
 
 ## Hub
 
+Allow at least 40 columns by 12 rows for practice. Text labels work without
+color. `PraxisTitle`, `PraxisSection`, `PraxisKey`, `PraxisHint` and
+`PraxisComplete` inherit native highlight groups and accept colorscheme overrides.
+
 The Hub is the primary surface for returning users. It answers "where am I and what should I do next?" and is opened automatically on `:praxis` for non-first-time users.
 
 ### Layout
