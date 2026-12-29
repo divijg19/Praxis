@@ -119,6 +119,7 @@ a new attempt or leave the other editor in control.
 | `praxis verify <id>` | same replay, diagnostic only, no write | 0 / 1 | TestStartAndComplete, TestHintCostDerivedAndSpoofProof |
 | `praxis stats --json` | full canonical progress JSON | 0 | TestCatalogJSONHasNoSpoilers |
 | `praxis catalog --json` | metadata-only catalog JSON | 0 | TestCatalogJSONHasNoSpoilers |
+| `praxis catalog --progress` | catalog JSON with `completed: true` for previously solved exercises | 0 / 1 | TestCatalogProgress |
 | `praxis dev mark-complete <id> [count]` | dev-only harness seeding (`PRAXIS_DEV=1`) | 0 / 1 | TestTraceGate |
 | `praxis hint <id> <level> [--preview] [--json]` | Authored hint: cost-only preview or explicit text + cost reveal | 0 / 1 | TestHintPreviewAndReveal, TestHintJSON, TestHintCostDerivedAndSpoofProof |
 
@@ -496,6 +497,11 @@ after five distinct challenges have been completed.
 | `e` | Explore the Catalog |
 | `h` | Help with progression, hints and controls |
 | `q` | Return to the previous buffer or quit standalone |
+
+In the Catalog, `j` and `k` move between exercises, skipping labels and
+blank lines. Counts and native search work. Enter opens the selected ID;
+`q` returns from the challenge to its refreshed row and `q` again goes home.
+`[x]` means at least one verified completion. Browsing never starts an attempt.
 
 ### Design Principles
 
