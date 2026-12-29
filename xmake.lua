@@ -45,7 +45,7 @@ on_run(function()
   os.execv("stylua", { "--verify", "." })
 end)
 task_end()
-for _, suite in ipairs({ "plugin", "lua", "replay", "journey", "integration" }) do
+for _, suite in ipairs({ "plugin", "lua", "ui", "replay", "journey", "integration" }) do
   go_task(
     "test-" .. suite,
     "Run the " .. suite .. " suite.",

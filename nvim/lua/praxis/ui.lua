@@ -1,5 +1,26 @@
 local M = {}
 
+local notes = vim.api.nvim_create_namespace("praxis_notes")
+
+-- Virtual lines keep long feedback out of the command line and the replay buffer.
+function M.note(buf, text)
+  vim.api.nvim_buf_clear_namespace(buf, notes, 0, -1)
+  if not text then
+    return
+  end
+  local width = vim.api.nvim_win_get_width(0) - vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff
+  local lines, line = {}, ""
+  for word in text:gmatch("%S+") do
+    if line ~= "" and vim.fn.strdisplaywidth(line .. " " .. word) > width then
+      table.insert(lines, { { line, "MoreMsg" } })
+      line = ""
+    end
+    line = line == "" and word or line .. " " .. word
+  end
+  table.insert(lines, { { line, "MoreMsg" } })
+  vim.api.nvim_buf_set_extmark(buf, notes, vim.api.nvim_win_get_cursor(0)[1] - 1, 0, { virt_lines = lines })
+end
+
 function M.create_buffer(name)
   local taken = {}
   for _, b in ipairs(vim.api.nvim_list_bufs()) do

@@ -412,6 +412,8 @@ Derived from `Completions`:
   `--json` returns `level`, `count`, `cost` and `total_cost` as integers.
   Only a reveal includes `text`. A missing response may follow a successful
   write; revealing the same level again never adds its cost twice.
+  Neovim wraps the revealed hint below the cursor using virtual lines. These
+  lines never enter the challenge text, undo history or recorded keys.
 - Starts are effort only and never become completions.
 - Events are local, capped, and compacted without dropping aggregates.
 - `Event.Seed` is **reserved and unused**. Rounds are deterministic views over
