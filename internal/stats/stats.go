@@ -3,6 +3,8 @@
 package stats
 
 import (
+	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/divijg19/Praxis/internal/score"
+	"github.com/gofrs/flock"
 )
 
 var (
@@ -18,6 +21,8 @@ var (
 	ErrUnsupported  = errors.New("unsupported progress format")
 	ErrInvalidStats = errors.New("invalid progress values")
 	ErrUnverified   = errors.New("completion was not verified")
+	ErrLocked       = errors.New("progress file is locked by another process")
+	ErrSuperseded   = errors.New("this attempt was reset or replaced; retry the challenge")
 )
 
 const (
@@ -25,13 +30,13 @@ const (
 	maxEvents     = 2000
 
 	lockTimeout   = 2 * time.Second
-	staleLockAge  = 10 * time.Second
-	lockRetryWait = 25 * time.Millisecond
+	lockRetryWait = 5 * time.Millisecond
 )
 
 // Stats is the per-challenge aggregate. Completions are verified completions
 // only; Starts record effort and are never used as a completion proxy.
 type Stats struct {
+	Attempt     string `json:"attempt,omitempty"`
 	Starts      int    `json:"starts"`
 	Completions int    `json:"completions"`
 	BestKeys    int    `json:"best_keys"`
@@ -71,34 +76,36 @@ func path() string {
 	return filepath.Join(xdg, "praxis", "progress.json")
 }
 
+// Queue local writers instead of waking every goroutine on each lock retry.
+var writers = make(chan struct{}, 1)
+
 func acquireLock() (func(), error) {
-	lock := path() + ".lock"
+	lock := path() + ".flock"
 	if err := os.MkdirAll(filepath.Dir(lock), 0o755); err != nil {
 		return nil, err
 	}
-	deadline := time.Now().Add(lockTimeout)
-	for {
-		f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			_, _ = fmt.Fprintln(f, os.Getpid())
-			if closeErr := f.Close(); closeErr != nil {
-				_ = os.Remove(lock)
-				return nil, closeErr
-			}
-			return func() { _ = os.Remove(lock) }, nil
-		}
-		if !os.IsExist(err) {
-			return nil, err
-		}
-		if info, statErr := os.Stat(lock); statErr == nil && time.Since(info.ModTime()) > staleLockAge {
-			_ = os.Remove(lock)
-			continue
-		}
-		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("progress file is locked by another process")
-		}
-		time.Sleep(lockRetryWait)
+	ctx, cancel := context.WithTimeout(context.Background(), lockTimeout)
+	defer cancel()
+	select {
+	case writers <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ErrLocked
 	}
+	// The inode must remain stable across unlocks. The OS releases ownership on exit.
+	f := flock.New(lock, flock.SetPermissions(0o600))
+	ok, err := f.TryLockContext(ctx, lockRetryWait)
+	if !ok {
+		_ = f.Close()
+		<-writers
+		if err == nil || errors.Is(err, context.DeadlineExceeded) {
+			return nil, ErrLocked
+		}
+		return nil, err
+	}
+	return func() {
+		_ = f.Close()
+		<-writers
+	}, nil
 }
 
 func empty() Progress {
@@ -146,6 +153,10 @@ func validate(p Progress) error {
 
 // Load returns the canonical progress document. A missing file is fresh state.
 func Load() (Progress, error) {
+	return load(false)
+}
+
+func load(locked bool) (Progress, error) {
 	data, err := os.ReadFile(path())
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -156,6 +167,15 @@ func Load() (Progress, error) {
 	p, err := decodeProgress(data)
 	if err == nil {
 		return p, nil
+	}
+	if !locked {
+		// Re-read under the writer lock before creating a backup: reset may have won.
+		unlock, lockErr := acquireLock()
+		if lockErr != nil {
+			return empty(), lockErr
+		}
+		defer unlock()
+		return load(true)
 	}
 	backup := path() + ".corrupt"
 	if backupErr := saveBackup(backup, data); backupErr != nil {
@@ -186,8 +206,17 @@ func saveBackup(name string, data []byte) error {
 	return err
 }
 
-// Save writes progress atomically and durably.
+// Save replaces the whole document. Use Mutate for read-modify-write.
 func Save(p Progress) error {
+	unlock, err := acquireLock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	return save(p)
+}
+
+func save(p Progress) error {
 	if err := validate(p); err != nil {
 		return err
 	}
@@ -218,7 +247,11 @@ func Save(p Progress) error {
 		_ = os.Remove(tmp.Name())
 		return err
 	}
-	return os.Rename(tmp.Name(), path())
+	if err := os.Rename(tmp.Name(), path()); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	return nil
 }
 
 // Mutate applies fn to progress under the inter-process lock.
@@ -228,14 +261,14 @@ func Mutate(fn func(*Progress) error) error {
 		return err
 	}
 	defer unlock()
-	p, err := Load()
+	p, err := load(true)
 	if err != nil {
 		return err
 	}
 	if err := fn(&p); err != nil {
 		return err
 	}
-	return Save(p)
+	return save(p)
 }
 
 func Reset() error {
@@ -267,11 +300,28 @@ func Reset() error {
 func Start(p *Progress, id string) {
 	s := p.Entries[id]
 	s.Starts++
+	s.Attempt = ""
 	p.Entries[id] = s
 	// Each attempt starts clean: hints from a previous try do not carry over.
 	if p.RevealedHints != nil {
 		delete(p.RevealedHints, id)
 	}
+}
+
+// StartInteractive identifies the latest editor attempt even across a reset.
+func StartInteractive(p *Progress, id string) string {
+	Start(p, id)
+	s := p.Entries[id]
+	s.Attempt = rand.Text()
+	p.Entries[id] = s
+	return s.Attempt
+}
+
+func CheckAttempt(p Progress, id, attempt string) error {
+	if attempt != "" && p.Entries[id].Attempt != attempt {
+		return ErrSuperseded
+	}
+	return nil
 }
 
 // RevealHint records the highest hint level revealed for an id.
@@ -304,6 +354,7 @@ func Complete(p *Progress, e Event) (Stats, int, error) {
 	}
 	s := p.Entries[e.ID]
 	s.Completions++
+	s.Attempt = ""
 	s.LastPlayed = time.Now().Format("2006-01-02")
 	if s.Completions == 1 || e.Keys < s.BestKeys {
 		s.BestKeys = e.Keys

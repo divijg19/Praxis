@@ -111,6 +111,10 @@ frontend modules inside Neovim. Direct suite names are `format` and `lint`.
 
 ### Developer tasks
 
+`TestProcessLock` coordinates separate processes to exercise contention,
+an artificially aged live lock, exit without unlock, and exact write counts.
+`TestSupersededAttempt` checks stale reveals, completion and reset.
+
 Install [XMake](https://xmake.io/) 3.1.3 to match CI, or use Go directly.
 Run `xmake --help` from the repository root for available tasks. Ensure
 `GOBIN` (default `$(go env GOPATH)/bin`) is on `PATH`.

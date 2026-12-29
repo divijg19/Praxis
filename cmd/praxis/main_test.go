@@ -296,6 +296,46 @@ func TestHintPreviewAndReveal(t *testing.T) {
 	}
 }
 
+func TestSupersededAttempt(t *testing.T) {
+	freshProgress(t)
+	const id = "find_diw_combo"
+	start := func() string {
+		out, code := runPraxis(t, "start", id, "--attempt")
+		if code != 0 || strings.TrimSpace(out) == "" {
+			t.Fatalf("start: %d %s", code, out)
+		}
+		return "--attempt=" + strings.TrimSpace(out)
+	}
+	first := start()
+	second := start()
+	if _, code := runPraxis(t, "hint", id, "1", second); code != 0 {
+		t.Fatal("current reveal rejected")
+	}
+	if _, code := runPraxis(t, "hint", id, "2", first); code == 0 {
+		t.Fatal("superseded reveal accepted")
+	}
+	input := canonicalInput(t, id)
+	complete := func(token string, want int) {
+		out, code := runPraxisStdin(t, input, "complete", id, token)
+		if code != want {
+			t.Fatalf("complete: got %d, want %d: %s", code, want, out)
+		}
+	}
+	complete(first, 1)
+	complete(second, 0)
+	complete(second, 1)
+	p, err := stats.Load()
+	if err != nil || len(p.Events) != 1 || p.Events[0].HintCost != 1 {
+		t.Fatalf("attempt interference: %+v %v", p, err)
+	}
+	beforeReset := start()
+	if err := stats.Reset(); err != nil {
+		t.Fatal(err)
+	}
+	start()
+	complete(beforeReset, 1)
+}
+
 func TestHintJSON(t *testing.T) {
 	freshProgress(t)
 	const id = "trial_find_delete"

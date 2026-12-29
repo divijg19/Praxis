@@ -1,12 +1,17 @@
 package stats
 
 import (
+	"bufio"
+	"context"
 	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func writeProgress(t *testing.T, data string) {
@@ -65,6 +70,79 @@ func TestCorruptAndUnsupportedRejected(t *testing.T) {
 		if !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("error = %q, want containing %q", err, tc.want)
 		}
+	}
+}
+
+func TestWriterProcess(t *testing.T) {
+	switch os.Getenv("PRAXIS_TEST_WRITER") {
+	case "hold":
+		if _, err := acquireLock(); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Println("locked")
+		_, _ = bufio.NewReader(os.Stdin).ReadByte()
+		// Leave without an unlock. Process exit must release the lock.
+	case "write":
+		if err := Mutate(func(p *Progress) error {
+			Start(p, "grid_rush")
+			RevealHint(p, "find_diw_combo", 1)
+			_, _, err := Complete(p, Event{ID: "grid_rush", Keys: 7, Par: 7, Verified: true})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestProcessLock(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	worker := func(mode string) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestWriterProcess$")
+		cmd.Env = append(os.Environ(), "PRAXIS_TEST_WRITER="+mode)
+		return cmd
+	}
+	holder := worker("hold")
+	in, err := holder.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := holder.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := holder.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if line, err := bufio.NewReader(out).ReadString('\n'); err != nil || line != "locked\n" {
+		t.Fatalf("lock handshake: %s, %v", line, err)
+	}
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(path()+".flock", old, old); err != nil {
+		t.Fatal(err)
+	}
+	if err := Reset(); !errors.Is(err, ErrLocked) {
+		t.Fatalf("reset bypassed live writer: %v", err)
+	}
+	_ = in.Close()
+	if err := holder.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	const count = 8
+	var wg sync.WaitGroup
+	for range count {
+		wg.Go(func() {
+			if output, err := worker("write").CombinedOutput(); err != nil {
+				t.Errorf("writer: %v: %s", err, output)
+			}
+		})
+	}
+	wg.Wait()
+	p, err := Load()
+	s := p.Entries["grid_rush"]
+	if err != nil || s.Starts != count || s.Completions != count || len(p.Events) != count || RevealedHintLevel(p, "find_diw_combo") != 1 {
+		t.Fatalf("lost update: %+v, %v", p, err)
 	}
 }
 
