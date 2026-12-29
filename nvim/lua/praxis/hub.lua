@@ -4,19 +4,25 @@ local util = require("praxis.util")
 
 local function describe_for_id(id)
   local d = util.describe(id)
-  if d then return d.name or "", d.layer or "", d.stage or "" end
+  if d then
+    return d.name or "", d.layer or "", d.stage or ""
+  end
   return "", "", ""
 end
 
 function M.open()
-  local ui = require('praxis.ui')
+  local ui = require("praxis.ui")
   local next_lines, problem = util.systemlist({ "next" })
   local stats_lines
-  if next_lines then stats_lines, problem = util.systemlist({ "stats" }) end
+  if next_lines then
+    stats_lines, problem = util.systemlist({ "stats" })
+  end
 
   if not next_lines or not stats_lines or #stats_lines == 0 then
     local lines = problem or {}
-    if #lines == 0 then table.insert(lines, "Run `praxis stats` in a terminal for details.") end
+    if #lines == 0 then
+      table.insert(lines, "Run `praxis stats` in a terminal for details.")
+    end
     vim.list_extend(lines, { "", "[Enter] or [q] Back." })
     ui.recovery("Praxis couldn't read your progress.", lines)
     return
@@ -50,13 +56,21 @@ function M.open()
       in_mastery = true
     elseif in_mastery then
       local n = line:match("^  Unseen: (%d+)")
-      if n then mastery_unseen = n end
+      if n then
+        mastery_unseen = n
+      end
       n = line:match("^  Learning: (%d+)")
-      if n then mastery_learning = n end
+      if n then
+        mastery_learning = n
+      end
       n = line:match("^  Practiced: (%d+)")
-      if n then mastery_practiced = n end
+      if n then
+        mastery_practiced = n
+      end
       n = line:match("^  Experienced: (%d+)")
-      if n then mastery_experienced = n end
+      if n then
+        mastery_experienced = n
+      end
     end
   end
 
@@ -127,10 +141,18 @@ function M.open()
   -- Early learners see a positive statement instead of a backlog of counts.
   if (tonumber(completed) or 0) >= 5 then
     local parts = {}
-    if mastery_unseen then table.insert(parts, "Unseen: " .. mastery_unseen) end
-    if mastery_learning then table.insert(parts, "Learning: " .. mastery_learning) end
-    if mastery_practiced then table.insert(parts, "Practiced: " .. mastery_practiced) end
-    if mastery_experienced then table.insert(parts, "Experienced: " .. mastery_experienced) end
+    if mastery_unseen then
+      table.insert(parts, "Unseen: " .. mastery_unseen)
+    end
+    if mastery_learning then
+      table.insert(parts, "Learning: " .. mastery_learning)
+    end
+    if mastery_practiced then
+      table.insert(parts, "Practiced: " .. mastery_practiced)
+    end
+    if mastery_experienced then
+      table.insert(parts, "Experienced: " .. mastery_experienced)
+    end
     if #parts > 0 then
       table.insert(display, "")
       table.insert(display, "  Practice mix: " .. table.concat(parts, "   "))
@@ -140,7 +162,9 @@ function M.open()
   local buf = ui.show("Praxis", display, false)
 
   local function open_target(id)
-    if not id or id == "" then return end
+    if not id or id == "" then
+      return
+    end
     util.continue(id)
   end
 

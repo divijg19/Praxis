@@ -155,7 +155,9 @@ func selectSuites(name string) ([]string, error) {
 	integration := []string{"plugin", "lua", "replay", "journey"}
 	switch name {
 	case "all", "doctor":
-		return append([]string{"quality", "unit"}, integration...), nil
+		return append([]string{"format", "lint", "unit"}, integration...), nil
+	case "format", "lint":
+		return []string{name}, nil
 	case "integration":
 		return integration, nil
 	case "smoke":
@@ -166,7 +168,7 @@ func selectSuites(name string) ([]string, error) {
 			return []string{name}, nil
 		}
 	}
-	return nil, fmt.Errorf("unknown suite %q (choose all, doctor, smoke, integration or %s)", name, strings.Join(integration, ", "))
+	return nil, fmt.Errorf("unknown suite %q (choose all, doctor, format, lint, smoke, integration or %s)", name, strings.Join(integration, ", "))
 }
 
 func certify(name string) error {
@@ -178,9 +180,15 @@ func certify(name string) error {
 	if err != nil {
 		return err
 	}
-	tools := []string{"go", "nvim"}
-	if name == "all" || name == "doctor" {
-		tools = append(tools, "gofmt", "golangci-lint")
+	tools := []string{"go"}
+	if name != "format" {
+		tools = append(tools, "nvim")
+	}
+	if name == "all" || name == "doctor" || name == "format" {
+		tools = append(tools, "gofmt", "stylua")
+	}
+	if name == "all" || name == "doctor" || name == "lint" {
+		tools = append(tools, "golangci-lint")
 	}
 	for _, tool := range tools {
 		path, err := exec.LookPath(tool)
@@ -218,10 +226,14 @@ func certify(name string) error {
 		suite, name string
 		run         func() error
 	}{
-		{"quality", "go build ./...", func() error { return v.run(nil, "go", "build", "./...") }},
-		{"quality", "go vet ./...", func() error { return v.run(nil, "go", "vet", "./...") }},
-		{"quality", "gofmt -l .", v.checkFormat},
-		{"quality", "golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
+		{"format", "gofmt -l .", v.checkFormat},
+		{"format", "stylua --check", func() error { return v.run(nil, "stylua", "--check", ".") }},
+		{"lint", "go build ./...", func() error { return v.run(nil, "go", "build", "./...") }},
+		{"lint", "go vet ./...", func() error { return v.run(nil, "go", "vet", "./...") }},
+		{"lint", "golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
+		{"lint", "Neovim module loading", func() error {
+			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", "tools/verify/load.lua")
+		}},
 		{"unit", "go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
 		{"", "build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
 		{"plugin", "native package installation", v.checkInstall},
@@ -234,7 +246,7 @@ func certify(name string) error {
 		}},
 	}
 
-	selected := map[string]bool{"": true}
+	selected := map[string]bool{"": name != "format" && name != "lint"}
 	for _, suite := range suites {
 		selected[suite] = true
 	}
@@ -259,7 +271,7 @@ func certify(name string) error {
 }
 
 func main() {
-	suite := flag.String("suite", "all", "verification suite: all, doctor, smoke, integration, plugin, lua, replay, journey")
+	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, smoke, integration, plugin, lua, replay, journey")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()

@@ -13,7 +13,10 @@ check("structured preview", preview.cost == 1 and not preview.text)
 press("<Leader>h")
 press("<Leader>r")
 press("<Leader>h")
-check("retry cancels confirmation", not table.concat(util.systemlist({ "stats", "--json" })):find("revealed_hints"))
+check(
+  "retry cancels confirmation",
+  not table.concat(util.systemlist({ "stats", "--json" })):find("revealed_hints")
+)
 press("q")
 check("hub", screen():find("So far:", 1, true))
 press("q")

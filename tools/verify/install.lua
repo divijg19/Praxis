@@ -4,7 +4,10 @@ assert(vim.fn.executable("praxis") == 1, "praxis missing from PATH")
 local welcomed = false
 vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
-    if vim.b.praxis_owned and vim.tbl_contains(vim.api.nvim_buf_get_lines(0, 0, -1, false), "Welcome to Praxis.") then
+    if
+      vim.b.praxis_owned
+      and vim.tbl_contains(vim.api.nvim_buf_get_lines(0, 0, -1, false), "Welcome to Praxis.")
+    then
       welcomed = true
     end
   end,

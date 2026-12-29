@@ -19,20 +19,20 @@ end
 local results = {}
 local descs = {}
 
-for _, id in ipairs(all_ids) do
+local function replay(id)
   local d = util.describe(id)
   descs[id] = d
   if type(d) ~= "table" or type(d.content) ~= "table" or #d.content == 0 then
     print("FAIL " .. id .. ": could not describe")
     results[id] = "FAIL"
-    goto continue
+    return
   end
 
   local tr = util.trace(id)
   if not tr then
     print("FAIL " .. id .. ": no valid canonical solution trace")
     results[id] = "FAIL"
-    goto continue
+    return
   end
 
   local row = math.max(1, math.min(tr.start_row, #d.content))
@@ -41,7 +41,7 @@ for _, id in ipairs(all_ids) do
   if tr.start_row < 1 or tr.start_row > #d.content then
     print("FAIL " .. id .. ": trace start row out of range")
     results[id] = "FAIL"
-    goto continue
+    return
   end
 
   local buf = vim.api.nvim_create_buf(false, true)
@@ -84,8 +84,10 @@ for _, id in ipairs(all_ids) do
     print("FAIL " .. id .. ": canonical trace did not solve the challenge")
     results[id] = "FAIL"
   end
+end
 
-  ::continue::
+for _, id in ipairs(all_ids) do
+  replay(id)
 end
 
 local tutorial_cursor_pass = 0
@@ -100,38 +102,77 @@ local utf8_pass = 0
 local utf8_fail = 0
 local describe_fail = 0
 
-for _, id in ipairs(all_ids) do
+local function count(id)
   local d = descs[id]
   if type(d) ~= "table" then
     describe_fail = describe_fail + 1
-    goto next_id
+    return
   end
 
   local result = results[id] or "FAIL"
   local is_pass = result == "PASS"
 
   if d.layer == "Tutorial" and id == "utf8_cursor_hunter" then
-    if is_pass then utf8_pass = utf8_pass + 1 else utf8_fail = utf8_fail + 1 end
+    if is_pass then
+      utf8_pass = utf8_pass + 1
+    else
+      utf8_fail = utf8_fail + 1
+    end
   elseif d.layer == "Tutorial" and d.verify == "cursor" then
-    if is_pass then tutorial_cursor_pass = tutorial_cursor_pass + 1 else tutorial_cursor_fail = tutorial_cursor_fail + 1 end
+    if is_pass then
+      tutorial_cursor_pass = tutorial_cursor_pass + 1
+    else
+      tutorial_cursor_fail = tutorial_cursor_fail + 1
+    end
   elseif d.layer == "Tutorial" and (d.verify == "buffer" or d.verify == "composite") then
-    if is_pass then tutorial_buffer_pass = tutorial_buffer_pass + 1 else tutorial_buffer_fail = tutorial_buffer_fail + 1 end
+    if is_pass then
+      tutorial_buffer_pass = tutorial_buffer_pass + 1
+    else
+      tutorial_buffer_fail = tutorial_buffer_fail + 1
+    end
   elseif d.layer == "Training" then
-    if is_pass then training_pass = training_pass + 1 else training_fail = training_fail + 1 end
+    if is_pass then
+      training_pass = training_pass + 1
+    else
+      training_fail = training_fail + 1
+    end
   elseif d.layer == "Trial" then
-    if is_pass then trial_pass = trial_pass + 1 else trial_fail = trial_fail + 1 end
+    if is_pass then
+      trial_pass = trial_pass + 1
+    else
+      trial_fail = trial_fail + 1
+    end
   end
+end
 
-  ::next_id::
+for _, id in ipairs(all_ids) do
+  count(id)
 end
 
 local total_pass = tutorial_cursor_pass + tutorial_buffer_pass + utf8_pass + training_pass + trial_pass
-local total_fail = tutorial_cursor_fail + tutorial_buffer_fail + utf8_fail + training_fail + trial_fail + describe_fail
+local total_fail = tutorial_cursor_fail
+  + tutorial_buffer_fail
+  + utf8_fail
+  + training_fail
+  + trial_fail
+  + describe_fail
 local total = total_pass + total_fail
 
 print("")
-print("Tutorial (cursor): " .. tutorial_cursor_pass .. "/" .. (tutorial_cursor_pass + tutorial_cursor_fail) .. " PASS")
-print("Tutorial (buffer): " .. tutorial_buffer_pass .. "/" .. (tutorial_buffer_pass + tutorial_buffer_fail) .. " PASS")
+print(
+  "Tutorial (cursor): "
+    .. tutorial_cursor_pass
+    .. "/"
+    .. (tutorial_cursor_pass + tutorial_cursor_fail)
+    .. " PASS"
+)
+print(
+  "Tutorial (buffer): "
+    .. tutorial_buffer_pass
+    .. "/"
+    .. (tutorial_buffer_pass + tutorial_buffer_fail)
+    .. " PASS"
+)
 print("Tutorial (utf-8):  " .. utf8_pass .. "/" .. (utf8_pass + utf8_fail) .. " PASS")
 print("Training:         " .. training_pass .. "/" .. (training_pass + training_fail) .. " PASS")
 print("Trial:            " .. trial_pass .. "/" .. (trial_pass + trial_fail) .. " PASS")
