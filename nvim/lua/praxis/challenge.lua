@@ -22,7 +22,8 @@ function M.open(id)
   start_col = math.max(0, math.min(start_col, #first_line))
   vim.api.nvim_win_set_cursor(0, { math.min(start_row, #desc.content), start_col })
 
-  if not util.praxis({ "start", id }) then
+  local attempt = util.start(id)
+  if not attempt then
     ui.recovery("Praxis couldn't record this start.", {
       "",
       "[Enter] or [q] Back.",
@@ -157,7 +158,7 @@ function M.open(id)
       tainted = captured.tainted,
     }
     local ok, verdict = pcall(function()
-      return vim.fn.json_decode(util.send({ "complete", id }, payload))
+      return vim.fn.json_decode(util.send({ "complete", id, "--attempt=" .. attempt }, payload))
     end)
     render_result(ok and verdict or nil)
   end
@@ -181,11 +182,12 @@ function M.open(id)
     local retry_line = state.challenge_lines[state.start_row] or ""
     local retry_col = math.max(0, math.min(state.start_col, #retry_line))
     vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
-    local ok, started = pcall(util.praxis, { "start", state.challenge_id })
+    local ok, started = pcall(util.start, state.challenge_id)
     if not ok or not started then
       show_card({ "Couldn't record this retry.", "", "[<leader>r] Retry   [q] Back." })
       return
     end
+    attempt = started
     state.capture = keylog.start(buf)
     state.phase = "active"
     active_prompt()
@@ -205,7 +207,7 @@ function M.open(id)
     local position = state.capture.input_count()
     local preview = state.preview_at ~= position
     state.preview_at = nil
-    local ok, hint = pcall(util.hint, state.challenge_id, next_rung, preview)
+    local ok, hint = pcall(util.hint, state.challenge_id, next_rung, preview, attempt)
     local valid = ok
       and type(hint) == "table"
       and hint.level == next_rung

@@ -238,7 +238,7 @@ do
   vim.api.nvim_echo = function(parts)
     message = parts[1][1]
   end
-  util.hint = function(id, level, preview)
+  util.hint = function(id, level, preview, attempt)
     calls = calls .. (preview and "P" or "R") .. level
     if failure == "missing" then
       return nil
@@ -247,7 +247,7 @@ do
       return {}
     end
     if failure == "lost" then
-      local result = hint(id, level, preview)
+      local result = hint(id, level, preview, attempt)
       result.text = nil
       return result
     end
@@ -256,7 +256,7 @@ do
       result[failure] = 9
       return result
     end
-    return hint(id, level, preview)
+    return hint(id, level, preview, attempt)
   end
   local function tap()
     mapped("<Leader>h")

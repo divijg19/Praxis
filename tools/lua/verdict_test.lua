@@ -1,7 +1,7 @@
 local check, press, screen = ...
 local util = require("praxis.util")
 local listeners = vim.on_key()
-local send, start, echo = util.send, util.praxis, vim.api.nvim_echo
+local send, start, echo = util.send, util.start, vim.api.nvim_echo
 local prompt
 vim.api.nvim_echo = function(parts)
   prompt = parts[1][1]
@@ -51,11 +51,11 @@ for _, name in ipairs(vim.fn.sort(vim.tbl_keys(cases))) do
   press("<Leader>r")
 end
 util.send = send
-util.praxis = function()
+util.start = function()
   return false
 end
 press("<Leader>r")
-util.praxis = start
+util.start = start
 press("<CR>")
 check("blocked retry", screen():match("Couldn't record") and vim.on_key() == listeners)
 press("<Leader>r")

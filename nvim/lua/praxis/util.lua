@@ -49,8 +49,11 @@ function M.describe(id)
 end
 
 -- Preview a hint (cost only) or reveal it. Reveal persists the rung in progress.
-function M.hint(id, level, preview)
+function M.hint(id, level, preview, attempt)
   local args = { M.bin(), "hint", id, tostring(level), "--json" }
+  if attempt and not preview then
+    table.insert(args, "--attempt=" .. attempt)
+  end
   if preview then
     table.insert(args, "--preview")
   end
@@ -122,11 +125,9 @@ function M.send(args, payload)
   return out
 end
 
--- Run a praxis subcommand. Returns true when it exited successfully, so callers
--- can surface failures instead of silently assuming progress was saved.
-function M.praxis(args)
-  vim.fn.system(vim.list_extend({ M.bin() }, args))
-  return vim.v.shell_error == 0
+function M.start(id)
+  local out = M.systemlist({ "start", id, "--attempt" })
+  return out and #out == 1 and out[1]:match("^[A-Z2-7]+$")
 end
 
 -- Close the current Praxis buffer and open `id` (or the hub when id is empty)

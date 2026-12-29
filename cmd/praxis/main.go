@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/divijg19/Praxis/internal/content"
 	"github.com/divijg19/Praxis/internal/score"
@@ -98,17 +99,20 @@ func main() {
 		}
 		trace(os.Args[2])
 	case "start":
-		if len(os.Args) != 3 {
-			usage("praxis start <id>")
+		if len(os.Args) != 3 && (len(os.Args) != 4 || os.Args[3] != "--attempt") {
+			usage("praxis start <id> [--attempt]")
 		}
-		start(os.Args[2])
+		start(os.Args[2], len(os.Args) == 4)
 	case "hint":
 		if len(os.Args) < 4 {
 			usage(hintUsage)
 		}
 		var preview, structured bool
+		var attempt string
 		for _, arg := range os.Args[4:] {
 			switch {
+			case strings.HasPrefix(arg, "--attempt=") && attempt == "":
+				attempt = attemptArg(arg)
 			case arg == "--preview" && !preview:
 				preview = true
 			case arg == "--json" && !structured:
@@ -117,17 +121,20 @@ func main() {
 				usage(hintUsage)
 			}
 		}
-		hint(os.Args[2], os.Args[3], preview, structured)
+		hint(os.Args[2], os.Args[3], preview, structured, attempt)
 	case "complete":
-		if len(os.Args) != 3 {
-			usage("praxis complete <id>")
+		var attempt string
+		if len(os.Args) == 4 {
+			attempt = attemptArg(os.Args[3])
+		} else if len(os.Args) != 3 {
+			usage("praxis complete <id> [--attempt=<token>]")
 		}
-		complete(os.Args[2], true)
+		complete(os.Args[2], true, attempt)
 	case "verify":
 		if len(os.Args) != 3 {
 			usage("praxis verify <id>")
 		}
-		complete(os.Args[2], false)
+		complete(os.Args[2], false, "")
 	case "dev":
 		devOnly()
 		if len(os.Args) < 4 || os.Args[2] != "mark-complete" {
@@ -245,7 +252,15 @@ type hintResponse struct {
 	Text      string `json:"text,omitempty"`
 }
 
-func hint(id, levelArg string, preview, structured bool) {
+func attemptArg(arg string) string {
+	token, ok := strings.CutPrefix(arg, "--attempt=")
+	if !ok || token == "" {
+		usage("expected --attempt=<token>")
+	}
+	return token
+}
+
+func hint(id, levelArg string, preview, structured bool, attempt string) {
 	if !content.Exists(id) {
 		unknown(id)
 	}
@@ -259,6 +274,9 @@ func hint(id, levelArg string, preview, structured bool) {
 	}
 	if !preview {
 		mutateOrFail(func(p *stats.Progress) error {
+			if err := stats.CheckAttempt(*p, id, attempt); err != nil {
+				return err
+			}
 			stats.RevealHint(p, id, level)
 			return nil
 		})
@@ -332,17 +350,25 @@ func catalog(flag string) {
 	}
 }
 
-func start(id string) {
+func start(id string, interactive bool) {
 	if !content.Exists(id) {
 		unknown(id)
 	}
+	var token string
 	mutateOrFail(func(p *stats.Progress) error {
-		stats.Start(p, id)
+		if interactive {
+			token = stats.StartInteractive(p, id)
+		} else {
+			stats.Start(p, id)
+		}
 		return nil
 	})
+	if interactive {
+		fmt.Println(token)
+	}
 }
 
-func complete(id string, write bool) {
+func complete(id string, write bool, attempt string) {
 	if !content.Exists(id) {
 		unknown(id)
 	}
@@ -381,6 +407,9 @@ func complete(id string, write bool) {
 	}
 	if result.Verified && write {
 		mutateOrFail(func(p *stats.Progress) error {
+			if err := stats.CheckAttempt(*p, id, attempt); err != nil {
+				return err
+			}
 			hintCost = hintCostFor(id, *p)
 			s, marks, err := stats.Complete(p, stats.Event{
 				ID: id, Keys: result.Keys, Par: result.Par,

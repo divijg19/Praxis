@@ -366,6 +366,19 @@ the failure and backup outcome. Copy any files you want to keep elsewhere
 before resetting: reset deletes both files. Progress writes are flushed with
 `fsync` before an atomic rename.
 
+Writers queue within each process and take a bounded OS advisory lock on
+`progress.json.flock`. This file stays in place after exit and reset. Never
+delete it to release a lock. The OS releases ownership when a process exits.
+Use a local filesystem supporting file locks and close older Praxis versions
+before upgrading: the previous `.lock` protocol cannot coordinate with this one.
+
+Editors use `praxis start <id> --attempt` to obtain a fresh identifier,
+stored in the optional `attempt` field of the challenge entry. They pass
+`--attempt=<token>` on reveal and completion. The latest start for each ID
+wins: opening the same exercise elsewhere, completing it, or resetting
+invalidates the previous identifier. Retry to begin a new attempt. Untagged
+CLI calls retain their existing behavior and assume a single writer per exercise.
+
 | File state | Behavior |
 |---|---|
 | Missing | Fresh, empty progress |
