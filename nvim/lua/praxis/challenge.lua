@@ -9,7 +9,7 @@ function M.open(id)
   if not desc then
     ui.recovery(problem or "Could not load the challenge.", {
       "",
-      "[Enter] or [q] Back.",
+      util.exit_label(),
     })
     return
   end
@@ -24,11 +24,10 @@ function M.open(id)
 
   local attempt, start_error = util.start(id)
   if not attempt then
-    util.close(buf)
     ui.recovery("Praxis couldn't record this start.", {
       start_error or "",
       "",
-      "[Enter] or [q] Back.",
+      util.exit_label(),
     })
     return
   end

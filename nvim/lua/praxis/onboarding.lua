@@ -2,15 +2,6 @@ local M = {}
 
 local util = require("praxis.util")
 
-local function start(next_id, buf)
-  util.close(buf)
-  if next_id and next_id ~= "" then
-    require("praxis.challenge").open(next_id)
-  else
-    util.continue("")
-  end
-end
-
 function M.open(status)
   local ui = require("praxis.ui")
   local next_id = status.next and status.next.id
@@ -37,19 +28,19 @@ function M.open(status)
     table.insert(lines, "[Enter] Start Onboarding.")
   end
 
+  table.insert(lines, util.exit_label())
   local buf = ui.show("Praxis", lines, false)
   vim.keymap.set("n", "q", util.return_to_previous, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "<CR>", function()
-    start(next_id, buf)
+    util.continue(next_id)
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "s", function()
-    start(next_id, buf)
+    util.continue(next_id)
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "e", function()
-    util.close(buf)
     local catalog = util.systemlist({ "catalog" }) or {}
     local cat_lines = { "── Praxis Catalog ──", "", "[q] Back.", "" }
     for _, c in ipairs(catalog) do
@@ -58,13 +49,11 @@ function M.open(status)
     local cat_buf = ui.show("Praxis Catalog", cat_lines, false)
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = cat_buf })
     vim.keymap.set("n", "q", function()
-      util.close(cat_buf)
       util.continue("")
     end, { buffer = cat_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "h", function()
-    util.close(buf)
     local about_lines = {
       "── Praxis About ──",
       "",
@@ -94,13 +83,11 @@ function M.open(status)
     local about_buf = ui.show("Praxis About", about_lines, false)
     vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = about_buf })
     vim.keymap.set("n", "q", function()
-      util.close(about_buf)
       util.continue("")
     end, { buffer = about_buf, nowait = true, silent = true })
   end, { buffer = buf, nowait = true, silent = true })
 
   vim.keymap.set("n", "p", function()
-    util.close(buf)
     require("praxis.hub").open(status)
   end, { buffer = buf, nowait = true, silent = true })
 end

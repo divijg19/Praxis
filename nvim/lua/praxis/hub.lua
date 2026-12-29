@@ -35,7 +35,7 @@ function M.open(status)
   elseif review then
     table.insert(display, "  [r] Review.")
   end
-  table.insert(display, "  [q] Back.")
+  table.insert(display, "  " .. util.exit_label())
   if status.catalog.completed >= 5 then
     local parts = {}
     for _, tier in ipairs({ "Unseen", "Learning", "Practiced", "Experienced" }) do
