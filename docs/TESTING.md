@@ -142,7 +142,7 @@ tests and a native package startup check. For focused integration checks:
 | `xmake test-plugin` | `plugin` (native package startup) |
 | `xmake test-lua` | `lua` (isolated frontend tests) |
 | `xmake test-ui` | `ui` (attached Neovim screens at 40×12, 60×24, 80×24 and 120×40) |
-| `xmake test-tui` | `standalone` (real terminal launch outside the checkout, typed solve and cleanup) |
+| `xmake test-tui` | `standalone` (terminal journeys through both hosts and comparison of every recorded solve) |
 | `xmake test-replay` | `replay` (canonical solutions) |
 | `xmake test-journey` | `journey` (learner paths and typed solutions) |
 | `xmake test-integration` | `integration` (all integration suites sharing one temporary binary) |
@@ -160,6 +160,14 @@ verification, interruption and recovery. It uses private progress per size.
 `tools/verify/install.lua` also checks normal Neovim startup in a private home
 with an existing `init.lua`, a native package link, and the binary on `PATH`.
 It types the lowercase entry command with and without a challenge ID.
+
+`tools/verify/standalone.lua` runs the packaged binary outside the checkout
+and opens the native plugin in a separate editor with the same private progress.
+It checks navigation, resize, hints, retries, interruption, rejected input and
+corrupt progress recovery. Only the driver requests development traces. It
+types each solution in both hosts and compares the verified events, including
+key counts, marks and hint costs. Run `go run ./tools/verify --suite=standalone`
+for this check alone. The tag workflow repeats it on the binary before upload.
 
 ---
 

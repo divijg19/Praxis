@@ -34,7 +34,7 @@ go_task("doctor", "Locate certification tools.", { "run", "./tools/verify", "--s
 go_task("smoke", "Run Go tests and check plugin installation.", { "run", "./tools/verify", "--suite=smoke" })
 go_task(
   "test-tui",
-  "Exercise standalone practice in a terminal.",
+  "Compare standalone and installed plugin practice in terminals.",
   { "run", "./tools/verify", "--suite=standalone" }
 )
 task("dev")

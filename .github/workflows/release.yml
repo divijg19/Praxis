@@ -32,6 +32,18 @@ jobs:
       - name: Build binary
         run: go build -o praxis ./cmd/praxis
 
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Verify release binary in both hosts
+        run: |
+          export PRAXIS_BIN="$PWD/praxis"
+          export PRAXIS_VERIFY_DATA="$(mktemp -d)"
+          trap 'rm -rf "$PRAXIS_VERIFY_DATA"' EXIT
+          nvim --headless -u NONE -i NONE -n -l tools/verify/standalone.lua
+
       - name: Upload binary
         uses: actions/upload-artifact@v7
         with:
