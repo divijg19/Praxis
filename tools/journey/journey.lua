@@ -462,14 +462,21 @@ end
 vim.env.PRAXIS_DEV = dev
 vim.fn.system({ bin, "reset", "--yes" })
 
--- 7b. completing Core produces the Training transition message.
+-- 7b. completing Core must not mislabel the actual next layer.
 -- Core IDs come from the CLI so the harness cannot drift from the catalog.
 local core_ids = vim.fn.systemlist({ bin, "catalog", "--core" })
 for _, id in ipairs(core_ids) do
   vim.fn.system({ bin, "dev", "mark-complete", id, "3" })
 end
 util.invoke("")
-ok("training_transition", has(snap(), "Onboarding complete%. Training composes what you learned"))
+local direction = assert(util.status())
+ok(
+  "training_transition",
+  direction.onboarding.complete
+    and has(snap(), "Tutorial Complete")
+    and has(snap(), "Current: " .. direction.next.layer)
+    and has(snap(), "Training composes") == (direction.next.layer == "Training")
+)
 
 -- 8. force completion of the full catalog, then completion screen
 local guard = 0

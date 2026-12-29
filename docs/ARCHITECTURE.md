@@ -46,11 +46,9 @@ The engine is a single-module Go project under `github.com/divijg19/Praxis`.
 - **`internal/content`** owns challenge-model validity: `validate()` defines
   it, `ValidateAll()` runs it at CLI startup, and `TestValidateAll` enforces it
   in the gate.
-- **Stats-text contract:** `cmd/praxis` emits `Challenges Completed: N/M`
-  (where `M` is always the full catalog size). `hub.lua` consumes that line
-  directly. Any change to the `stats` command's output text — including
-  corruption, invalid-value, and unsupported-version errors — is a breaking
-  change for the Neovim frontend and must be coordinated with `hub.lua`.
+- **Status contract:** `praxis status --json` reads one progress snapshot for
+  onboarding and the Hub. Lua validates counts and destinations, treating an
+  explicit null next challenge as completion. Text `stats` remains a CLI view.
 
 ### Data flow
 
