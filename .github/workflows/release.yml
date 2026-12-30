@@ -83,9 +83,11 @@ jobs:
         run: |
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest=true
           published=$(gh release view "$GITHUB_REF_NAME" \
-            --json isDraft,isLatest,assets \
-            --jq '.isDraft == false and .isLatest == true and (.assets | length) == 3')
+            --json isDraft,assets \
+            --jq '.isDraft == false and (.assets | length) == 3')
           test "$published" = true
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          test "$latest" = "$GITHUB_REF_NAME"
 
       - name: Verify anonymous public installation
         run: bash tools/installer/smoke.sh public "$GITHUB_REF_NAME"
