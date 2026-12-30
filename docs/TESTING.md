@@ -167,7 +167,9 @@ It checks navigation, resize, hints, retries, interruption, rejected input and
 corrupt progress recovery. Only the driver requests development traces. It
 types each solution in both hosts and compares the verified events, including
 key counts, marks and hint costs. Run `go run ./tools/verify --suite=standalone`
-for this check alone. The tag workflow repeats it on the binary before upload.
+for this check alone. The tag workflow runs `bash tools/package.sh "$GITHUB_REF_NAME" dist`
+on Linux. It tests the extracted executable, version, doctor and packaged
+plugin before uploading the tarball and SHA-256 checksum as an Actions artifact.
 
 ---
 

@@ -29,23 +29,17 @@ jobs:
         with:
           go-version: stable
 
-      - name: Build binary
-        run: go build -o praxis ./cmd/praxis
-
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
           version: stable
 
-      - name: Verify release binary in both hosts
-        run: |
-          export PRAXIS_BIN="$PWD/praxis"
-          export PRAXIS_VERIFY_DATA="$(mktemp -d)"
-          trap 'rm -rf "$PRAXIS_VERIFY_DATA"' EXIT
-          nvim --headless -u NONE -i NONE -n -l tools/verify/standalone.lua
+      - name: Package and verify extracted binary and plugin
+        run: bash tools/package.sh "$GITHUB_REF_NAME" dist
 
-      - name: Upload binary
+      - name: Upload verified package and checksum
         uses: actions/upload-artifact@v7
         with:
           name: praxis-${{ github.ref_name }}
-          path: praxis
+          path: dist/
+          if-no-files-found: error
