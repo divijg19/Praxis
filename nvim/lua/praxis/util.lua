@@ -84,7 +84,7 @@ function M.json(args)
   if not ok or type(data) ~= "table" then
     return nil, malformed
   end
-  if (args[1] == "status" or args[1] == "describe") and data.protocol ~= protocol then
+  if (args[1] == "status" or args[1] == "describe" or args[1] == "start") and data.protocol ~= protocol then
     return nil, "Incompatible Praxis versions. Update the binary and plugin together."
   end
   return data
@@ -144,8 +144,8 @@ function M.status()
   return data
 end
 
-function M.describe(id)
-  local desc, problem = M.json({ "describe", id })
+local function description(id, args)
+  local desc, problem = M.json(args)
   if not desc then
     return nil, problem
   end
@@ -153,6 +153,18 @@ function M.describe(id)
     return nil, malformed
   end
   return desc
+end
+
+function M.describe(id)
+  return description(id, { "describe", id })
+end
+
+function M.begin(id)
+  local desc, problem = description(id, { "start", id, "--json" })
+  if desc and (type(desc.attempt) ~= "string" or not desc.attempt:match("^[A-Z2-7]+$")) then
+    return nil, malformed
+  end
+  return desc, problem
 end
 
 -- Preview a hint (cost only) or reveal it. Reveal persists the rung in progress.

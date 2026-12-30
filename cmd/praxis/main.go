@@ -152,7 +152,7 @@ func main() {
 		if len(os.Args) != 3 {
 			usage("praxis describe <id>")
 		}
-		describe(os.Args[2])
+		describe(os.Args[2], "")
 	case "trace":
 		devOnly()
 		if len(os.Args) != 3 {
@@ -160,10 +160,17 @@ func main() {
 		}
 		trace(os.Args[2])
 	case "start":
-		if len(os.Args) != 3 && (len(os.Args) != 4 || os.Args[3] != "--attempt") {
-			usage("praxis start <id> [--attempt]")
+		if len(os.Args) != 3 && (len(os.Args) != 4 || (os.Args[3] != "--attempt" && os.Args[3] != "--json")) {
+			usage("praxis start <id> [--attempt|--json]")
 		}
-		start(os.Args[2], len(os.Args) == 4)
+		token := start(os.Args[2], len(os.Args) == 4)
+		if len(os.Args) == 4 {
+			if os.Args[3] == "--json" {
+				describe(os.Args[2], token)
+			} else {
+				fmt.Println(token)
+			}
+		}
 	case "hint":
 		if len(os.Args) < 4 {
 			usage(hintUsage)
@@ -290,15 +297,16 @@ func help() {
 	fmt.Println("  praxis reset")
 }
 
-func describe(id string) {
+func describe(id, attempt string) {
 	d, ok := content.DescriptionFor(id)
 	if !ok {
 		unknown(id)
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(struct {
 		content.Description
-		Protocol int `json:"protocol"`
-	}{d, frontendProtocol}); err != nil {
+		Protocol int    `json:"protocol"`
+		Attempt  string `json:"attempt,omitempty"`
+	}{d, frontendProtocol, attempt}); err != nil {
 		fmt.Fprintln(os.Stderr, "describe failed:", err)
 		os.Exit(1)
 	}
@@ -426,7 +434,7 @@ func catalog(flag string) {
 	}
 }
 
-func start(id string, interactive bool) {
+func start(id string, interactive bool) string {
 	if !content.Exists(id) {
 		unknown(id)
 	}
@@ -439,9 +447,7 @@ func start(id string, interactive bool) {
 		}
 		return nil
 	})
-	if interactive {
-		fmt.Println(token)
-	}
+	return token
 }
 
 func complete(id string, write bool, attempt string) {

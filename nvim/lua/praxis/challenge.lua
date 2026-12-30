@@ -5,7 +5,7 @@ local keylog = require("praxis.keylog")
 
 function M.open(id, on_back, on_continue)
   local ui = require("praxis.ui")
-  local desc, problem = util.describe(id)
+  local desc, problem = util.begin(id)
   if not desc then
     ui.recovery(problem or "Could not load the challenge.", {
       "",
@@ -22,15 +22,7 @@ function M.open(id, on_back, on_continue)
   start_col = math.max(0, math.min(start_col, #first_line))
   vim.api.nvim_win_set_cursor(0, { math.min(start_row, #desc.content), start_col })
 
-  local attempt, start_error = util.start(id)
-  if not attempt then
-    ui.recovery("Praxis couldn't record this start.", {
-      start_error or "",
-      "",
-      util.exit_label(),
-    })
-    return
-  end
+  local attempt = desc.attempt
 
   local state = {
     phase = "active",
