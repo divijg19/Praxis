@@ -8,8 +8,9 @@ vim.o.laststatus = 0
 vim.o.ruler = false
 vim.o.showcmd = false
 local ok, err = pcall(function()
-  require("praxis.util").standalone = true
-  require("praxis").show({ args = vim.env.PRAXIS_CHALLENGE })
+  require("praxis.navigation").standalone = true
+  vim.cmd("runtime plugin/praxis.lua")
+  require("praxis").open(vim.env.PRAXIS_CHALLENGE)
 end)
 if not ok then
   io.stderr:write("Could not open Praxis: " .. tostring(err) .. "\n")

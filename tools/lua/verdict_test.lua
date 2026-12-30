@@ -1,12 +1,12 @@
 local check, press, screen = ...
-local util = require("praxis.util")
+local client = require("praxis.client")
 local listeners = vim.on_key()
-local send, start, echo = util.send, util.start, vim.api.nvim_echo
+local send, start, echo = client.send, client.start, vim.api.nvim_echo
 local prompt
 vim.api.nvim_echo = function(parts)
   prompt = parts[1][1]
 end
-util.invoke("grid_rush")
+require("praxis").open("grid_rush")
 vim.api.nvim_echo = echo
 check("active controls", prompt:match("Retry") and not prompt:match("Continue") and not prompt:match("Hint"))
 check("tutorial has no hint mapping", vim.fn.maparg("<Leader>h", "n") == "")
@@ -38,7 +38,7 @@ for field, value in pairs({
 end
 for _, name in ipairs(vim.fn.sort(vim.tbl_keys(cases))) do
   local calls = 0
-  util.send = function()
+  client.send = function()
     calls = calls + 1
     vim.cmd("doautocmd CursorMoved")
     return cases[name] or nil
@@ -59,12 +59,12 @@ for _, name in ipairs(vim.fn.sort(vim.tbl_keys(cases))) do
   )
   press("<Leader>r")
 end
-util.send = send
-util.start = function()
+client.send = send
+client.start = function()
   return false
 end
 press("<Leader>r")
-util.start = start
+client.start = start
 press("<CR>")
 check("blocked retry", screen():match("Couldn't record") and vim.on_key() == listeners)
 press("<Leader>r")

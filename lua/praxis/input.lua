@@ -43,4 +43,23 @@ function M.start(buf)
   }
 end
 
+-- Byte-exact buffer comparison shared by the product validator and replay.
+function M.check_buffer(buf, result_lines)
+  local current = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  if #current ~= #result_lines then
+    return false
+  end
+  for i = 1, #current do
+    if current[i] ~= result_lines[i] then
+      return false
+    end
+  end
+  return true
+end
+
+-- Convert a byte column index to a character column index within a line.
+function M.byte_to_char(line, bytecol)
+  return vim.fn.strchars(string.sub(line, 1, bytecol))
+end
+
 return M

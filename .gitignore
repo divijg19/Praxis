@@ -1,6 +1,8 @@
 /praxis
 /praxis.exe
 /.xmake/
+/dist/
+/doc/tags
 
 # IDE
 .vscode/

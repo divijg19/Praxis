@@ -21,11 +21,12 @@
 One engine. Multiple frontends. Shared progression, content, scoring, and persistence.
 
 With terminal input and output, the bare executable launches `praxis play`.
-Redirected invocations retain text output. The binary embeds the plugin Lua
-files via `nvim/runtime.go`, copies them to a private temporary runtime, and
-launches clean Neovim with the current executable as `PRAXIS_BIN`. It passes
-the requested challenge as data, inherits the terminal and progress location,
-and removes the runtime on return. The plugin uses the same source in place.
+Redirected invocations retain text output. The binary embeds the root-level
+frontend (`plugin/praxis.lua`, `lua/praxis/*.lua` and `doc/praxis.txt`) via
+`runtime.go`, copies them to a private temporary runtime, and launches clean
+Neovim with the current executable as `PRAXIS_BIN`. It passes the requested
+challenge as data, inherits the terminal and progress location, and removes the
+runtime on return. The installed plugin uses the same source in place.
 
 ## Go Engine
 
@@ -151,7 +152,7 @@ checks each authored composition against Tutorial coverage and the trace.
 
 ## Neovim Frontend (Lua)
 
-The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('praxis')`, which registers the entry point. The canonical invocation name is lowercase (`praxis` in the shell, `:praxis` in Nvim through a command-line alias); Vim requires the underlying user command to start uppercase, so `util.command()` derives it from `util.name`. No plugin manager is required, but the repository's `nvim/` directory must be on `runtimepath`.
+The repository uses the standard Neovim root layout: `plugin/`, `lua/` and `doc/`. At startup `plugin/praxis.lua` only registers `:Praxis` with `nargs = "?"`, sets `vim.g.loaded_praxis`, and warns instead of replacing an existing command. The application is imported on invocation through `require("praxis").open()`. The Lua API is `require("praxis").open()`; there is no `setup()` call and no eager module initialization. Canonical entry points are `praxis` in a terminal, `:Praxis` in Neovim, and `require("praxis").open()` in Lua. No plugin manager is required when the repository root is on `runtimepath`, and the installer links the root directly into Neovim's native package directory.
 
 ### Module layout
 
@@ -161,15 +162,20 @@ The Neovim frontend is loaded at startup: `plugin/praxis.lua` calls `require('pr
 | `challenge.lua` | Practice | Challenge lifecycle: open, verify, autocmds, result, retry, invalid-id recovery |
 | `ui.lua` | none | Owned buffers, decoration, page-local Back, hints and recovery |
 | `round.lua` | Mix | Preview and continue an in-memory ordering from `praxis round` |
-| `util.lua` | none | CLI transport, protocol and list validation, host exit and view restoration |
+| `client.lua` | none | Engine resolution, CLI transport, protocol and list validation |
+| `navigation.lua` | none | Host exit, view restoration and scratch-buffer handoff |
+| `input.lua` | none | Physical key capture and replay state |
 | `hub.lua` | Arrival and progress | Welcome, practice direction, progress, review, Help and root navigation |
 | `catalog.lua` | Explore | Map selectable rows to stable IDs from `praxis catalog --progress` and restore the selected row on Back |
 
 ### Practice Surface (challenge.lua)
 
-`util.lua` runs the CLI with `vim.system`, separate stdout and stderr, and
-a bounded wait. Structured errors provide recovery guidance for missing
-dependencies, permissions, lock contention and superseded attempts.
+`client.lua` resolves the engine in order: `PRAXIS_BIN`, the paired engine of
+an installer-managed package (through realpath), the managed runtime's
+`current/praxis`, then `praxis` on `PATH`. It runs the CLI with `vim.system`,
+separate stdout and stderr, and a bounded wait. Structured errors provide
+recovery guidance for missing dependencies, permissions, lock contention and
+superseded attempts.
 
 The frontend requests structured `hint --json` responses and validates the
 rung and cost against the challenge description before arming confirmation.
@@ -196,7 +202,7 @@ end
 
 Converts Neovim's 0-indexed byte column to a 0-indexed character column. Critical for multi-byte content (UTF-8 Greek, emoji, etc.).
 
-### Reflection (keylog.lua + challenge.lua)
+### Reflection (input.lua + challenge.lua)
 
 - Ephemeral per-challenge state (`state` table): captured keys, target, verify mode
 - On completion, `render_result()` sends the key log to `praxis complete`; Go verifies it in a clean Neovim and persists only verified results

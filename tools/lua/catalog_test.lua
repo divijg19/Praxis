@@ -1,11 +1,12 @@
 local check, press, screen = ...
-local util = require("praxis.util")
-local items = assert(util.json({ "catalog", "--json" }))
+local client = require("praxis.client")
+local input = require("praxis.input")
+local items = assert(client.json({ "catalog", "--json" }))
 local function progress()
-  return table.concat(util.systemlist({ "stats", "--json" }))
+  return table.concat(client.systemlist({ "stats", "--json" }))
 end
 local before = progress()
-util.invoke("")
+require("praxis").open()
 press("e")
 local catalog = vim.api.nvim_get_current_buf()
 local rows = vim.api.nvim_buf_get_lines(catalog, 0, -1, false)
@@ -39,9 +40,9 @@ press("e")
 for i, item in ipairs(items) do
   vim.cmd("normal! zz")
   local top = vim.fn.winsaveview().topline
-  local desc = assert(util.describe(item.id))
+  local desc = assert(client.describe(item.id))
   press("<CR>")
-  check("open " .. item.id, util.check_buffer(0, desc.content))
+  check("open " .. item.id, input.check_buffer(0, desc.content))
   if i == 1 then
     press("jllllll")
     vim.cmd("doautocmd CursorMoved")
@@ -57,7 +58,7 @@ for i, item in ipairs(items) do
 end
 press("q")
 check("return to Hub", screen():find("So far: 1 challenge completed", 1, true))
-util.json = function()
+client.json = function()
   return { items[1], items[1] }
 end
 press("e")

@@ -24,17 +24,21 @@ func buildVersion() string {
 			if info.Main.Version != "" && info.Main.Version != "(devel)" {
 				label = info.Main.Version
 			}
-			for _, s := range info.Settings {
-				if s.Key == "vcs.revision" {
-					label += fmt.Sprintf(" %.12s", s.Value)
-				}
-				if s.Key == "vcs.modified" && s.Value == "true" {
+		}
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, s := range info.Settings {
+			switch s.Key {
+			case "vcs.revision":
+				label += fmt.Sprintf(" %.12s", s.Value)
+			case "vcs.modified":
+				if s.Value == "true" {
 					label += " (modified)"
 				}
 			}
 		}
 	}
-	return fmt.Sprintf("Praxis %s %s/%s %s", label, runtime.GOOS, runtime.GOARCH, runtime.Version())
+	return fmt.Sprintf("Praxis %s %s/%s %s protocol=%d", label, runtime.GOOS, runtime.GOARCH, runtime.Version(), frontendProtocol)
 }
 
 func doctor() error {

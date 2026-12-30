@@ -1,0 +1,100 @@
+name: Validate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  minimum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go 1.27.x
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Set up minimum Neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.13.0
+
+      - name: Test minimum supported environment
+        run: |
+          go version
+          nvim --version | sed -n '1p'
+          go mod verify
+          go test ./... -count=1
+          go run ./tools/verify --suite=integration
+
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go 1.27.x
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Set up stable Neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Cache pinned quality tools
+        id: tools-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: ${{ runner.os }}-praxis-tools-${{ hashFiles('tools/install-tools.sh') }}
+
+      - name: Install pinned quality tools
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: bash tools/install-tools.sh
+
+      - name: Report tool versions
+        run: |
+          gopath_bin="$(go env GOPATH)/bin"
+          export PATH="$gopath_bin:$PATH"
+          go version
+          nvim --version | sed -n '1p'
+          golangci-lint version
+          stylua --version
+          shellcheck --version | sed -n '2p'
+          shfmt --version
+          actionlint -version
+          xmake --version | sed -n '1p'
+
+      - name: Check XMake build and cleanup
+        run: |
+          gopath_bin="$(go env GOPATH)/bin"
+          export PATH="$gopath_bin:$PATH"
+          xmake
+          ./praxis help
+          xmake clean
+          test ! -e praxis
+
+      - name: Verify release package layout
+        run: bash tools/package.sh v0.0.0 "$RUNNER_TEMP/package" --layout-only
+
+      - name: Certify repository
+        run: |
+          gopath_bin="$(go env GOPATH)/bin"
+          export PATH="$gopath_bin:$PATH"
+          go run ./tools/verify

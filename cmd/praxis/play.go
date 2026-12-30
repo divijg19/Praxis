@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/divijg19/Praxis/nvim"
+	praxis "github.com/divijg19/Praxis"
 	"golang.org/x/term"
 )
 
@@ -30,7 +30,7 @@ func play(id string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	if err := os.CopyFS(dir, nvim.Runtime); err != nil {
+	if err := os.CopyFS(dir, praxis.Runtime); err != nil {
 		return err
 	}
 	// Only a fixed command crosses the Ex boundary. Paths and IDs are data.

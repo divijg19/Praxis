@@ -1,15 +1,16 @@
 local M = {}
 
-local util = require("praxis.util")
-local keylog = require("praxis.keylog")
+local client = require("praxis.client")
+local navigation = require("praxis.navigation")
+local input = require("praxis.input")
 
 function M.open(id, on_back, on_continue)
   local ui = require("praxis.ui")
-  local desc, problem = util.begin(id)
+  local desc, problem = client.begin(id)
   if not desc then
     ui.recovery(problem or "Could not load the challenge.", {
       "",
-      on_back and "[q] Back." or util.exit_label(),
+      on_back and "[q] Back." or navigation.exit_label(),
     }, on_back)
     return
   end
@@ -39,7 +40,7 @@ function M.open(id, on_back, on_continue)
     hint_shown = 0,
     hint_total = 0,
     editable = editable,
-    capture = keylog.start(buf),
+    capture = input.start(buf),
   }
 
   local reset_challenge
@@ -159,7 +160,7 @@ function M.open(id, on_back, on_continue)
       tainted = captured.tainted,
     }
     local ok, verdict, diagnostic = pcall(function()
-      local raw, err = util.send({ "complete", id, "--attempt=" .. attempt }, payload)
+      local raw, err = client.send({ "complete", id, "--attempt=" .. attempt }, payload)
       if not raw then
         return nil, err
       end
@@ -188,13 +189,13 @@ function M.open(id, on_back, on_continue)
     local retry_line = state.challenge_lines[state.start_row] or ""
     local retry_col = math.max(0, math.min(state.start_col, #retry_line))
     vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
-    local ok, started, diagnostic = pcall(util.start, state.challenge_id)
+    local ok, started, diagnostic = pcall(client.start, state.challenge_id)
     if not ok or not started then
       show_card({ "Couldn't record this retry.", diagnostic or "", retry_label })
       return
     end
     attempt = started
-    state.capture = keylog.start(buf)
+    state.capture = input.start(buf)
     state.phase = "active"
     active_prompt()
   end
@@ -213,7 +214,7 @@ function M.open(id, on_back, on_continue)
     local position = state.capture.input_count()
     local preview = state.preview_at ~= position
     state.preview_at = nil
-    local ok, hint, diagnostic = pcall(util.hint, state.challenge_id, next_rung, preview, attempt)
+    local ok, hint, diagnostic = pcall(client.hint, state.challenge_id, next_rung, preview, attempt)
     local valid = ok
       and type(hint) == "table"
       and hint.level == next_rung
@@ -298,7 +299,7 @@ function M.open(id, on_back, on_continue)
       end
       local line = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
       if line then
-        local charcol = util.byte_to_char(line, col0)
+        local charcol = input.byte_to_char(line, col0)
         if vim.fn.strcharpart(line, charcol, 1) == state.target then
           complete_challenge()
         end
@@ -314,7 +315,7 @@ function M.open(id, on_back, on_continue)
       end
       if
         (state.verify == "buffer" or state.verify == "composite")
-        and util.check_buffer(buf, state.result_lines)
+        and input.check_buffer(buf, state.result_lines)
       then
         complete_challenge()
       end
@@ -335,12 +336,12 @@ function M.open(id, on_back, on_continue)
         on_continue()
         return
       end
-      local next_lines, errors = util.systemlist({ "next" })
+      local next_lines, errors = client.systemlist({ "next" })
       if not next_lines then
         note(errors[1])
         return
       end
-      util.continue(next_lines and next_lines[1])
+      require("praxis").open(next_lines and next_lines[1])
     end
   end, { buffer = buf, nowait = true, silent = true })
 
@@ -349,7 +350,7 @@ function M.open(id, on_back, on_continue)
       if on_back then
         on_back()
       else
-        util.continue("")
+        require("praxis").open()
       end
     end
   end, { buffer = buf, nowait = true, silent = true })

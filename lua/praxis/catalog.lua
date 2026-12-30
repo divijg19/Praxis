@@ -1,5 +1,5 @@
 local M = {}
-local util = require("praxis.util")
+local client = require("praxis.client")
 local ui = require("praxis.ui")
 
 local headings =
@@ -130,7 +130,7 @@ local function render(items, problem, query, selected, view)
 end
 
 function M.open(selected, view, query)
-  local items, problem = util.items({ "catalog", "--progress" })
+  local items, problem = client.items({ "catalog", "--progress" })
   render(items, problem, query or "", selected, view)
 end
 

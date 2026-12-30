@@ -97,7 +97,7 @@ end
 -- Normal plugin startup with a native package, existing init and PATH resolution.
 local packages = home .. "/nvim/site/pack/local/start"
 vim.fn.mkdir(packages, "p")
-assert(vim.uv.fs_symlink(vim.fn.getcwd() .. "/nvim", packages .. "/praxis"))
+assert(vim.uv.fs_symlink(vim.env.PRAXIS_TEST_PLUGIN or vim.fn.getcwd(), packages .. "/praxis"))
 vim.fn.mkdir(home .. "/config/nvim", "p")
 vim.fn.writefile(
   { [[vim.api.nvim_set_current_line("Previous editor buffer")]], "vim.bo.modified = false" },
@@ -108,7 +108,7 @@ session({}, {
   { "", "1/3 to advance" },
   { "e", "[x] Grid Rush" },
   { "q", "So far:" },
-  { ":praxis find_diw_combo\r", "Hint" },
+  { ":Praxis find_diw_combo\r", "Hint" },
   { "\\h", "total +1" },
   { "\\h", "A word can be selected" },
   { "fddiw", "Hints: +1" },

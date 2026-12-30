@@ -19,7 +19,7 @@ var (
 	docCommandRE  = regexp.MustCompile("`praxis ([a-z][a-z0-9-]*)")
 	helpCommandRE = regexp.MustCompile(`(?m)^  praxis ([a-z][a-z0-9-]*)`)
 	docTestRE     = regexp.MustCompile("`(Test[A-Za-z0-9_]+)`")
-	docFileRE     = regexp.MustCompile("`((?:cmd|internal|nvim|tools)/[A-Za-z0-9_./-]+\\.(?:go|lua|md))`")
+	docFileRE     = regexp.MustCompile("`((?:cmd|internal|plugin|lua|tools)/[A-Za-z0-9_./-]+\\.(?:go|lua|md))`")
 )
 
 func repoRoot(t *testing.T) string {
@@ -190,15 +190,14 @@ func TestNoStaleInvocationNames(t *testing.T) {
 		name string
 		re   *regexp.Regexp
 	}{
-		{"uppercase :Praxis", regexp.MustCompile(`:Praxis\b`)},
+		{"lowercase :praxis", regexp.MustCompile(`:praxis\b`)},
 		{`vim.cmd("Praxis`, regexp.MustCompile(`vim\.cmd\("Praxis`)},
-		{`create_user_command("Praxis`, regexp.MustCompile(`create_user_command\("Praxis`)},
 		{"praxis record", regexp.MustCompile("`praxis record\\b")},
 		{"praxis attempt", regexp.MustCompile("`praxis attempt\\b")},
 	}
 	root := repoRoot(t)
 	files := docFiles(t)
-	lua, err := filepath.Glob(filepath.Join(root, "nvim", "lua", "praxis", "*.lua"))
+	lua, err := filepath.Glob(filepath.Join(root, "lua", "praxis", "*.lua"))
 	if err != nil {
 		t.Fatal(err)
 	}

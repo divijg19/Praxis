@@ -1,6 +1,6 @@
 local M = {}
 local ui = require("praxis.ui")
-local util = require("praxis.util")
+local navigation = require("praxis.navigation")
 
 local function help(target)
   ui.page("Praxis Help", {
@@ -59,20 +59,20 @@ function M.open(status)
   if review then
     table.insert(lines, "[r] Review: " .. review.name)
   end
-  table.insert(lines, "[e] Explore [m] Mix [h] Help " .. util.exit_label())
+  table.insert(lines, "[e] Explore [m] Mix [h] Help " .. navigation.exit_label())
   if status.catalog.completed >= 5 then
     local m = status.mastery
     table.insert(lines, "")
     table.insert(lines, ("Unseen: %d   Learning: %d"):format(m.Unseen, m.Learning))
     table.insert(lines, ("Practiced: %d   Experienced: %d"):format(m.Practiced, m.Experienced))
   end
-  local opts = ui.page("Praxis", lines, util.return_to_previous)
+  local opts = ui.page("Praxis", lines, navigation.return_to_previous)
   local function map(key, fn)
     vim.keymap.set("n", key, fn, opts)
   end
   if next_item then
     local function continue()
-      util.continue(next_item.id)
+      require("praxis").open(next_item.id)
     end
     map("<CR>", continue)
     if fresh then
@@ -81,7 +81,7 @@ function M.open(status)
   end
   if review then
     map("r", function()
-      util.continue(review.id)
+      require("praxis").open(review.id)
     end)
   end
   map("e", function()
