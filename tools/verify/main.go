@@ -156,7 +156,7 @@ func selectSuites(name string) ([]string, error) {
 	switch name {
 	case "all", "doctor":
 		return append([]string{"format", "lint", "unit"}, integration...), nil
-	case "format", "lint":
+	case "format", "lint", "bench":
 		return []string{name}, nil
 	case "integration":
 		return integration, nil
@@ -168,7 +168,7 @@ func selectSuites(name string) ([]string, error) {
 			return []string{name}, nil
 		}
 	}
-	return nil, fmt.Errorf("unknown suite %q (choose all, doctor, format, lint, smoke, integration or %s)", name, strings.Join(integration, ", "))
+	return nil, fmt.Errorf("unknown suite %q (choose all, doctor, format, lint, bench, smoke, integration or %s)", name, strings.Join(integration, ", "))
 }
 
 func certify(name string) error {
@@ -237,6 +237,9 @@ func certify(name string) error {
 		{"unit", "go test ./... -count=1", func() error { return v.run(nil, "go", "test", "./...", "-count=1") }},
 		{"", "build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
 		{"plugin", "native package installation", v.checkInstall},
+		{"bench", "frontend measurements", func() error {
+			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "--cmd", "set runtimepath^=./nvim", "-l", "tools/verify/bench.lua")
+		}},
 		{"lua", "native Lua frontend tests", v.checkLua},
 		{"ui", "attached Neovim UI", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", "tools/verify/ui.lua")
@@ -258,7 +261,7 @@ func certify(name string) error {
 	}
 	ran := make(map[string]bool)
 	for _, step := range steps {
-		if name != "all" && !selected[step.suite] {
+		if !selected[step.suite] {
 			continue
 		}
 		ran[step.suite] = true
@@ -277,7 +280,7 @@ func certify(name string) error {
 }
 
 func main() {
-	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, smoke, integration, plugin, lua, ui, standalone, replay, journey")
+	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, bench, smoke, integration, plugin, lua, ui, standalone, replay, journey")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()
