@@ -145,7 +145,7 @@ tests and a native package startup check. For focused integration checks:
 |---|---|
 | `xmake test-plugin` | `plugin` (native package startup) |
 | `xmake test-lua` | `lua` (isolated frontend tests) |
-| `xmake test-ui` | `ui` (attached Neovim screens at 40×12, 60×24, 80×24 and 120×40) |
+| `xmake test-ui` | `ui` (attached Neovim screens at 40×12, 60×24, 80×24, 120×40 and 160×16) |
 | `xmake test-tui` | `standalone` (terminal journeys through both hosts and comparison of every recorded solve) |
 | `xmake test-replay` | `replay` (canonical solutions) |
 | `xmake test-journey` | `journey` (learner paths and typed solutions) |
@@ -177,7 +177,7 @@ plugin before uploading the tarball and SHA-256 checksum as an Actions artifact.
 
 ---
 
-## Release Procedure
+## Benchmarks
 
 For optional performance measurements run `xmake bench`, or individually:
 
@@ -196,14 +196,16 @@ measured a 4.40 ms median open in v0.4.43 and 2.73 ms with the combined
 start response (ten samples each). The reproducible contract is one CLI
 request instead of two; hardware and progress size affect elapsed time.
 
+## Release Procedure
+
 1. **Verify**: run `go run ./tools/verify`. It runs build, lint, format, vet, tests, replay, and journey. All checks must pass.
 2. **Build**: run `go build ./...` so all packages compile.
 3. **Documentation**: if content changed, update the relevant doc under `docs/` (the challenge catalog is available at runtime via `praxis catalog`).
 4. **Stage**: stage only the intended files. Review the staged diff, run `git diff --cached --check` and `go test -race ./...`.
 5. **Commit**: make one commit with a versioned title, categorized changes, verification, and a discipline section.
-6. **Review**: push the working branch alone. Open one PR against `main` with exactly that commit and its title. Submit one `COMMENTED` review whose entire body is the exact commit title.
-7. **Merge**: after CI passes, merge the reviewed head using a merge commit. Verify the PR's merge SHA on `main`.
-8. **Tag**: tag that merge SHA and push only the version tag. Verify the remote tag and release workflow. Do not create issues or a GitHub Release.
-9. **Continue**: fast-forward the working branch to merged `main` before starting the next release.
+6. **Review**: push the working branch alone. Open one PR against `main` with exactly that commit and its title. Verify the head, wait for all checks to pass, then submit one `COMMENTED` review containing only the exact commit title.
+7. **Merge**: merge the reviewed head using a merge commit. Verify the PR merge SHA against `origin/main`, its second parent against the reviewed head and its tree against the certified tree.
+8. **Sync**: fast-forward the working branch to merged `main` and push it.
+9. **Tag**: tag that merge SHA and push only the version tag. Verify both remote branches and the tag agree. Wait for successful package verification and upload before continuing. Do not create issues or a GitHub Release.
 
 Every release follows the same process. Do not skip steps.
