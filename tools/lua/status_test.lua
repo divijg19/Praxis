@@ -12,6 +12,9 @@ util.start("grid_rush")
 calls = 0
 util.invoke("")
 check("single returning status request", calls == 1 and screen():find("So far:", 1, true))
+calls = 0
+util.invoke("grid_rush")
+check("single challenge request", calls == 1 and screen():find("Move to the star"))
 vim.system = system
 local data = util.json({ "status", "--json" })
 local json = util.json

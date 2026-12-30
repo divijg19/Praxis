@@ -206,6 +206,27 @@ func TestCatalogProgress(t *testing.T) {
 	}
 }
 
+func TestStartJSON(t *testing.T) {
+	freshProgress(t)
+	const id = "grid_rush"
+	out, code := runPraxis(t, "start", id, "--json")
+	var result struct {
+		ID, Attempt string
+		Content     []string
+		Protocol    int
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || result.ID != id || len(result.Content) == 0 || result.Attempt == "" || result.Protocol != frontendProtocol {
+		t.Fatal(out)
+	}
+	p, err := stats.Load()
+	if err != nil || p.Entries[id].Starts != 1 || p.Entries[id].Attempt != result.Attempt {
+		t.Fatal("start response disagrees with progress")
+	}
+	if plain, code := runPraxis(t, "describe", id); code != 0 || strings.Contains(plain, `"attempt"`) {
+		t.Fatal(plain)
+	}
+}
+
 func TestDescribeFields(t *testing.T) {
 	out, code := runPraxis(t, "describe", "grid_rush")
 	if code != 0 {

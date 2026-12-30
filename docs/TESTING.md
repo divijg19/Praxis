@@ -191,6 +191,11 @@ counts include only the driver's `vim.system` calls, excluding child processes.
 CLI process allocations exclude child memory. Compare repeated runs on the
 same machine; wall-clock timings are excluded from certification.
 
+On a Linux amd64 i5-1035G1 with Neovim 0.13.0, `xmake bench-frontend`
+measured a 4.40 ms median open in v0.4.43 and 2.73 ms with the combined
+start response (ten samples each). The reproducible contract is one CLI
+request instead of two; hardware and progress size affect elapsed time.
+
 1. **Verify**: run `go run ./tools/verify`. It runs build, lint, format, vet, tests, replay, and journey. All checks must pass.
 2. **Build**: run `go build ./...` so all packages compile.
 3. **Documentation**: if content changed, update the relevant doc under `docs/` (the challenge catalog is available at runtime via `praxis catalog`).

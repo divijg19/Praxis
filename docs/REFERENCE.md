@@ -397,7 +397,9 @@ delete it to release a lock. The OS releases ownership when a process exits.
 Use a local filesystem supporting file locks and close older Praxis versions
 before upgrading: the previous `.lock` protocol cannot coordinate with this one.
 
-Editors use `praxis start <id> --attempt` to obtain a fresh identifier,
+Editors open a challenge with `praxis start <id> --json` to receive the
+description and fresh `attempt` identifier together after the write succeeds.
+Retry uses `praxis start <id> --attempt` to obtain just a fresh identifier,
 stored in the optional `attempt` field of the challenge entry. They pass
 `--attempt=<token>` on reveal and completion. The latest start for each ID
 wins: opening the same exercise elsewhere, completing it, or resetting
