@@ -5,10 +5,11 @@
 
 local self = debug.getinfo(1, "S").source:sub(2)
 local ROOT = vim.fn.fnamemodify(self, ":h:h:h")
-vim.opt.runtimepath:prepend(ROOT .. "/nvim")
-local util = require("praxis.util")
-local bin = util.bin()
-local trace = util.trace
+vim.opt.runtimepath:prepend(ROOT)
+local client = require("praxis.client")
+local navigation = require("praxis.navigation")
+local bin = client.bin()
+local trace = client.trace
 vim.cmd("runtime plugin/praxis.lua")
 local data_home = vim.env.PRAXIS_VERIFY_DATA or "/tmp/praxis_journey"
 vim.env.XDG_DATA_HOME = data_home
@@ -32,7 +33,7 @@ end
 local function count_praxis()
   local n = 0
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    if util.is_scratch(b) then
+    if navigation.is_scratch(b) then
       n = n + 1
     end
   end
@@ -45,7 +46,7 @@ end
 -- Drive the current challenge buffer through the product's validation
 -- autocmds for representative cursor, buffer, composite and Trial modes.
 local function solve(id)
-  local d = util.describe(id)
+  local d = client.describe(id)
   local tr = trace(id)
   if type(d) ~= "table" or type(tr) ~= "table" or type(d.content) ~= "table" then
     return false
@@ -65,7 +66,7 @@ end
 
 -- 1. reset -> onboarding (fresh learner)
 vim.fn.system({ bin, "reset", "--yes" })
-util.invoke("")
+require("praxis").open()
 ok("onboarding", has(snap(), "Welcome to Praxis%."))
 ok(
   "onboarding_actions",
@@ -77,9 +78,9 @@ press("q")
 ok("catalog_return", has(snap(), "Welcome to Praxis%."))
 
 -- 1b. a seeded round is a deterministic, valid view over catalog IDs.
-local round_ids = util.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
-local round_again = util.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
-local catalog_ids = util.systemlist({ "catalog", "--ids" }) or {}
+local round_ids = client.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
+local round_again = client.systemlist({ "round", "journey-seed", "--count", "3" }) or {}
+local catalog_ids = client.systemlist({ "catalog", "--ids" }) or {}
 local known_ids = {}
 for _, id in ipairs(catalog_ids) do
   known_ids[id] = true
@@ -95,8 +96,8 @@ ok("round_ids_valid", round_valid)
 local first_round = round_ids[1]
 local round_openable = false
 if first_round then
-  util.invoke(first_round)
-  local round_desc = util.describe(first_round)
+  require("praxis").open(first_round)
+  local round_desc = client.describe(first_round)
   local round_lines = vim.api.nvim_buf_get_lines(vim.api.nvim_get_current_buf(), 0, -1, false)
   round_openable = round_desc ~= nil and round_lines[1] == round_desc.content[1]
   press("q")
@@ -104,7 +105,7 @@ end
 ok("round_id_openable", round_openable)
 
 -- 2. cursor Tutorial: solve via real keystrokes, then continue
-util.invoke("grid_rush")
+require("praxis").open("grid_rush")
 ok("cursor_tutorial_open", has(snap(), "h left, j down, k up, l right"))
 ok("cursor_tutorial_solved", solve("grid_rush"))
 ok("cursor_tutorial_result", has(snap(), "Run verified%."))
@@ -116,7 +117,7 @@ ok(
 )
 
 -- 3. buffer Tutorial: solve via real validation path, then escape
-util.invoke("delete_character_hunter")
+require("praxis").open("delete_character_hunter")
 ok("buffer_tutorial_open", has(snap(), "press x to delete it"))
 ok("buffer_tutorial_solved", solve("delete_character_hunter"))
 ok("buffer_tutorial_result", has(snap(), "Run verified%."))
@@ -133,7 +134,7 @@ ok("buffer_tutorial_persisted", saved)
 press("q")
 ok("buffer_tutorial_escape", has(snap(), "So far:"))
 local core_total = "0"
-for _, line in ipairs(util.systemlist({ "stats" }) or {}) do
+for _, line in ipairs(client.systemlist({ "stats" }) or {}) do
   local n = line:match("^Tutorial: %d+/(%d+) core")
   if n then
     core_total = n
@@ -145,7 +146,7 @@ ok(
 )
 
 -- 3b. `r` must remain available as a taught Vim command, not a retry key.
-util.invoke("replace_character_hunter")
+require("praxis").open("replace_character_hunter")
 ok("replace_key_not_intercepted", solve("replace_character_hunter"))
 -- Retry from the result screen must release `r` back to Vim.
 press("r")
@@ -154,15 +155,15 @@ press("q")
 
 -- 3c. authored hints: cost-only preview, explicit reveal, and the reveal
 -- mapping must not alter the challenge buffer.
-util.invoke("find_diw_combo")
-local preview = util.hint("find_diw_combo", 1, true) or {}
+require("praxis").open("find_diw_combo")
+local preview = client.hint("find_diw_combo", 1, true) or {}
 ok("hint_preview", preview.cost == 1 and preview.text == nil)
-local revealed = util.hint("find_diw_combo", 1, false) or {}
+local revealed = client.hint("find_diw_combo", 1, false) or {}
 ok(
   "hint_reveal",
   has(revealed.text or "", "A word can be selected") and vim.fn.maparg("<Leader>h", "n") ~= ""
 )
-local hinted_desc = util.describe("find_diw_combo")
+local hinted_desc = client.describe("find_diw_combo")
 ok("hint_solve_par", solve("find_diw_combo") and has(snap(), "Keys: " .. hinted_desc.par))
 press("r")
 local state_json = table.concat(vim.fn.systemlist({ bin, "stats", "--json" }) or {}, "")
@@ -171,20 +172,20 @@ press("q")
 
 -- 3d. real <Leader>h presses: two taps reveal a rung, and neither tap may
 -- pollute the key log that the verifier replays.
-util.invoke("find_diw_combo")
+require("praxis").open("find_diw_combo")
 local leader_h = vim.api.nvim_replace_termcodes("<Leader>h", true, true, true)
 vim.api.nvim_feedkeys(leader_h, "mxt", false)
 vim.api.nvim_feedkeys(leader_h, "mxt", false)
 local keyed_state = table.concat(vim.fn.systemlist({ bin, "stats", "--json" }) or {}, "")
 ok("hint_key_reveal_persisted", keyed_state:find('"find_diw_combo":1', 1, true) ~= nil)
-local keyed_desc = util.describe("find_diw_combo")
+local keyed_desc = client.describe("find_diw_combo")
 ok("hint_key_solve_par", solve("find_diw_combo") and has(snap(), "Keys: " .. keyed_desc.par))
 ok("hint_key_cost_in_result", has(snap(), "Hints: %+1 key%-equivalents"))
 press("r")
 press("q")
 
 -- 4. Training (composite): solve, then escape
-util.invoke("find_diw_combo")
+require("praxis").open("find_diw_combo")
 ok("training_open", has(snap(), "diw.*keep both spaces%."))
 ok("training_solved", solve("find_diw_combo"))
 ok("training_result", has(snap(), "Run verified%."))
@@ -192,7 +193,7 @@ press("q")
 ok("training_escape", has(snap(), "So far:"))
 
 -- 5. Trial: solve, then escape
-util.invoke("trial_find_delete")
+require("praxis").open("trial_find_delete")
 ok("trial_open", has(snap(), "Clear the third field"))
 ok("trial_solved", solve("trial_find_delete"))
 ok("trial_result", has(snap(), "Run verified%."))
@@ -200,7 +201,7 @@ press("q")
 ok("trial_escape", has(snap(), "So far:"))
 
 -- 5b. Report verified keys and marks without an edit-count metric.
-util.invoke("find_diw_combo")
+require("praxis").open("find_diw_combo")
 ok(
   "verified_metrics",
   solve("find_diw_combo") and has(snap(), "Keys: 5") and has(snap(), "Marks:") and not has(snap(), "Edits:")
@@ -208,15 +209,15 @@ ok(
 press("q")
 
 -- 5c. Insert-mode changes include the return to Normal mode.
-util.invoke("find_ciw_combo")
+require("praxis").open("find_ciw_combo")
 ok(
   "insert_mode_verified_keys",
-  solve("find_ciw_combo") and has(snap(), "Keys: " .. util.describe("find_ciw_combo").par)
+  solve("find_ciw_combo") and has(snap(), "Keys: " .. client.describe("find_ciw_combo").par)
 )
 press("q")
 
 -- 6. mid-challenge escape from a fresh challenge (recovery)
-util.invoke("grid_rush")
+require("praxis").open("grid_rush")
 press("q")
 ok("mid_challenge_escape", has(snap(), "So far:"))
 
@@ -230,7 +231,7 @@ local function mapped(keys)
 end
 
 do
-  local hint, echo = util.hint, vim.api.nvim_echo
+  local hint, echo = client.hint, vim.api.nvim_echo
   local ui = require("praxis.ui")
   local note = ui.note
   local message, calls, failure = "", "", nil
@@ -241,7 +242,7 @@ do
   vim.api.nvim_echo = function(parts)
     message = parts[1][1]
   end
-  util.hint = function(id, level, preview, attempt)
+  client.hint = function(id, level, preview, attempt)
     calls = calls .. (preview and "P" or "R") .. level
     if failure == "missing" then
       return nil
@@ -265,9 +266,9 @@ do
     mapped("<Leader>h")
   end
   local function progress()
-    return table.concat(util.systemlist({ "stats", "--json" }), "")
+    return table.concat(client.systemlist({ "stats", "--json" }), "")
   end
-  util.invoke("find_diw_combo")
+  require("praxis").open("find_diw_combo")
   local before = progress()
   for _, kind in ipairs({ "missing", "empty", "level", "count", "cost", "total_cost", "text" }) do
     failure, calls = kind, ""
@@ -336,26 +337,26 @@ do
   vim.cmd("doautocmd TextChanged")
   tap()
   ok("preview_only_solve", calls == "P1" and has(snap(), "Marks: %*%*%*") and not has(snap(), "Hints:"))
-  util.invoke("trial_find_delete")
+  require("praxis").open("trial_find_delete")
   calls = ""
   for _ = 1, 7 do
     tap()
   end
   ok("trial_hint_ladder", calls == "P1R1P2R2P3R3" and has(message, "All 3 hints revealed. Total cost: %+6"))
   mapped("<Leader>r")
-  util.hint, vim.api.nvim_echo = hint, echo
+  client.hint, vim.api.nvim_echo = hint, echo
   ui.note = note
   press("q")
 end
 
-local capture = require("praxis.keylog").start(vim.api.nvim_get_current_buf())
+local capture = require("praxis.input").start(vim.api.nvim_get_current_buf())
 vim.cmd("noautocmd new")
 vim.api.nvim_feedkeys("ll", "ntx", false)
 local outside = capture.stop()
 ok("foreign_input_excluded", #outside.keys == 0 and outside.tainted)
 vim.cmd("noautocmd close")
 for _, kind in ipairs({ "buffer", "window", "tab" }) do
-  util.invoke("grid_rush")
+  require("praxis").open("grid_rush")
   local challenge = vim.api.nvim_get_current_buf()
   ok(kind .. "_capture_active", vim.on_key() == listeners + 1)
   if kind == "buffer" then
@@ -385,8 +386,8 @@ end
 vim.env.PRAXIS_DEV = dev
 
 -- 6b. interrupted session: re-entering Praxis must not orphan buffers
-util.invoke("grid_rush")
-util.invoke("")
+require("praxis").open("grid_rush")
+require("praxis").open()
 ok("no_orphan_buffers", count_praxis() == 1)
 
 -- 6c. a real file whose name contains "Praxis" must never be force-deleted.
@@ -395,7 +396,7 @@ vim.api.nvim_buf_set_name(user_buf, "/tmp/PraxisNotes.md")
 vim.api.nvim_buf_set_lines(user_buf, 0, -1, false, { "unsaved user work" })
 vim.api.nvim_set_option_value("modified", true, { buf = user_buf })
 vim.api.nvim_set_current_buf(user_buf)
-util.invoke("")
+require("praxis").open()
 ok(
   "user_buffer_preserved",
   vim.api.nvim_buf_is_valid(user_buf) and vim.api.nvim_get_option_value("modified", { buf = user_buf })
@@ -405,7 +406,7 @@ ok(
 local clean_buf = vim.api.nvim_create_buf(false, false)
 vim.api.nvim_buf_set_name(clean_buf, "/tmp/praxis-clean/Praxis")
 vim.api.nvim_set_current_buf(clean_buf)
-util.invoke("")
+require("praxis").open()
 local unique_scratch = false
 for _, b in ipairs(vim.api.nvim_list_bufs()) do
   if vim.fn.fnamemodify(vim.api.nvim_buf_get_name(b), ":t") == "Praxis 2" then
@@ -426,9 +427,9 @@ vim.api.nvim_buf_set_name(collision, "Praxis")
 vim.api.nvim_buf_set_lines(collision, 0, -1, false, { "unrelated" })
 vim.bo[collision].modified = false
 vim.api.nvim_set_current_buf(notes)
-util.invoke("")
+require("praxis").open()
 ok("scratch_collision", vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":t") == "Praxis 2")
-util.invoke("grid_rush")
+require("praxis").open("grid_rush")
 press("q")
 ok("one_owned_surface", count_praxis() == 1)
 press("q")
@@ -438,12 +439,12 @@ for b, text in pairs({ [notes] = "personal notes", [collision] = "unrelated" }) 
     "preserve_" .. text,
     vim.api.nvim_buf_is_loaded(b)
       and vim.api.nvim_buf_get_lines(b, 0, -1, false)[1] == text
-      and not util.is_scratch(b)
+      and not navigation.is_scratch(b)
   )
 end
 
 -- 7. invalid challenge id -> recovery screen, not Lua error
-util.invoke("does_not_exist")
+require("praxis").open("does_not_exist")
 ok("invalid_id_recovery", has(snap(), "That challenge doesn't exist%."))
 
 -- Only trace lookup needs development privileges. Run all traces through
@@ -454,11 +455,11 @@ for _, id in ipairs(catalog_ids) do
 end
 vim.env.PRAXIS_DEV = nil
 for _, id in ipairs(catalog_ids) do
-  util.invoke(id)
-  local d = util.describe(id)
+  require("praxis").open(id)
+  local d = client.describe(id)
   vim.api.nvim_feedkeys(traces[id].keys, "mtx", true)
   vim.cmd(d.verify == "cursor" and "doautocmd CursorMoved" or "doautocmd TextChanged")
-  local progress = vim.fn.json_decode(table.concat(util.systemlist({ "stats", "--json" }), "\n"))
+  local progress = vim.fn.json_decode(table.concat(client.systemlist({ "stats", "--json" }), "\n"))
   local last = progress.events[#progress.events]
   ok("typed_" .. id, has(snap(), "Run verified%.") and last.id == id and last.keys == d.par)
 end
@@ -471,8 +472,8 @@ local core_ids = vim.fn.systemlist({ bin, "catalog", "--core" })
 for _, id in ipairs(core_ids) do
   vim.fn.system({ bin, "dev", "mark-complete", id, "3" })
 end
-util.invoke("")
-local direction = assert(util.status())
+require("praxis").open()
+local direction = assert(client.status())
 ok(
   "training_transition",
   direction.onboarding.complete
@@ -491,10 +492,10 @@ while guard < 300 do
   vim.fn.system({ bin, "dev", "mark-complete", nid, "3" })
   guard = guard + 1
 end
-util.invoke("")
+require("praxis").open()
 ok("completion_shown", has(snap(), "Curriculum complete%."))
 local completed_total = "0"
-for _, line in ipairs(util.systemlist({ "stats" }) or {}) do
+for _, line in ipairs(client.systemlist({ "stats" }) or {}) do
   local n = line:match("^Challenges Completed: (%d+)/(%d+)")
   if n then
     completed_total = n
@@ -509,11 +510,11 @@ press("q")
 ok("completion_escape", has(snap(), "So far:") or not has(vim.fn.bufname("%"), "Praxis"))
 
 -- 9b. corrupt progress -> recovery, never a false "complete" Hub.
-util.invoke("grid_rush")
+require("praxis").open("grid_rush")
 vim.fn.writefile({ "{broken" }, data_home .. "/praxis/progress.json")
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Leader>r", true, true, true), "mxt", false)
 ok("failed_retry_stops_capture", has(snap(), "Couldn't record this retry") and vim.on_key() == listeners)
-util.invoke("")
+require("praxis").open()
 ok(
   "corrupt_progress_recovery",
   has(snap(), "couldn't read your progress%.")
@@ -524,7 +525,7 @@ vim.fn.system({ bin, "reset", "--yes" })
 
 -- 9c. unsupported version -> recovery, never a false "complete" Hub.
 vim.fn.writefile({ '{"format":99,"entries":{}}' }, data_home .. "/praxis/progress.json")
-util.invoke("")
+require("praxis").open()
 ok(
   "unknown_version_recovery",
   has(snap(), "couldn't read your progress%.")
@@ -537,7 +538,7 @@ vim.fn.system({ bin, "reset", "--yes" })
 vim.fn.system({ bin, "reset", "--yes" })
 vim.env.PRAXIS_BIN = nil
 vim.env.PATH = "/usr/local/bin:/usr/bin:/bin"
-util.invoke("")
+require("praxis").open()
 ok("missing_binary_recovery", has(snap(), "Praxis isn't installed%."))
 
 local failed = false

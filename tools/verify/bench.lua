@@ -1,7 +1,7 @@
 vim.env.XDG_DATA_HOME = assert(vim.env.PRAXIS_VERIFY_DATA) .. "/bench"
 vim.env.PRAXIS_DEV = nil
 vim.cmd("runtime plugin/praxis.lua")
-local util = require("praxis.util")
+local navigation = require("praxis.navigation")
 local system = vim.system
 local calls = 0
 vim.system = function(...)
@@ -42,7 +42,7 @@ for _ = 1, 10 do
   assert(vim.fn.jobwait({ job }, 5000)[1] == 0)
   vim.api.nvim_buf_delete(term, { force = true })
   measure("home", function()
-    util.invoke("")
+    require("praxis").open()
   end)
   measure("catalog", function()
     press("e")
@@ -52,7 +52,7 @@ for _ = 1, 10 do
   end)
   assert(vim.api.nvim_buf_get_lines(0, 3, 4, false)[1] == "Filter: core")
   measure("open", function()
-    util.invoke("find_diw_combo")
+    require("praxis").open("find_diw_combo")
   end)
   measure("preview", function()
     press("<Leader>h")
@@ -72,7 +72,7 @@ for _ = 1, 10 do
   press("q")
   assert(vim.on_key() == listeners)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    assert(not util.is_scratch(buf))
+    assert(not navigation.is_scratch(buf))
   end
 end
 for _, name in ipairs(vim.fn.sort(vim.tbl_keys(samples))) do

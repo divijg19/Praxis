@@ -1,13 +1,13 @@
 local M = {}
 local ui = require("praxis.ui")
-local util = require("praxis.util")
+local client = require("praxis.client")
 
 local function page(lines)
   return ui.page("Praxis Round", lines)
 end
 
 local function preview(seed, count)
-  local items, problem = util.items({ "round", seed, "--count", count, "--json" })
+  local items, problem = client.items({ "round", seed, "--count", count, "--json" })
   if not items or #items ~= tonumber(count) then
     return page({ problem or "Invalid round response.", "[q] Back" })
   end

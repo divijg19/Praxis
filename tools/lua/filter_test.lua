@@ -1,6 +1,6 @@
 local check, press, screen = ...
-local util = require("praxis.util")
-util.invoke("")
+local client = require("praxis.client")
+require("praxis").open()
 press("e")
 local function filter(query)
   vim.ui.input = function(_, cb)
@@ -8,8 +8,8 @@ local function filter(query)
   end
   press("f")
 end
-local json = util.json
-util.json = function()
+local json = client.json
+client.json = function()
   error("filter must use current snapshot")
 end
 filter("core movement todo grid_rush")
@@ -21,7 +21,7 @@ check("empty", screen():find("No matches"))
 press("c")
 check("clear", screen():find("Grid Rush") and not screen():find("Filter:"))
 filter("grid_rush")
-util.json = json
+client.json = json
 press("<CR>")
 press("j6l")
 vim.cmd("doautocmd CursorMoved")

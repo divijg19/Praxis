@@ -1,5 +1,5 @@
 local check, press, screen = ...
-require("praxis.util").invoke("grid_rush")
+require("praxis").open("grid_rush")
 for i, expected in ipairs({
   "2 more solves",
   "1 more solve",

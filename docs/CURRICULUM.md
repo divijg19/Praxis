@@ -95,8 +95,8 @@ and never a separate mode.
 Praxis has one entry point and a flat set of surfaces. There is no nested
 menu hierarchy.
 
-- **`praxis`** in a terminal and **`:praxis`** inside Neovim share the same
-  home screen. `praxis play <id>` and `:praxis <id>` open a challenge directly.
+- **`praxis`** in a terminal and **`:Praxis`** inside Neovim share the same
+  home screen. `praxis play <id>` and `:Praxis <id>` open a challenge directly.
 - **Onboarding** (first launch only) offers one primary action: `[Enter] Start
   Onboarding` opens the first challenge. Both root views offer `[e]` Explore
   and `[h]` Help. `[q]` quits standalone or returns to the previous editor buffer.
@@ -154,9 +154,9 @@ separate product.
 A challenge's tier is derived from `coreTutorials` in
 `internal/content/curriculum.go`; it is not a stored metadata field.
 
-For targeted practice before a composition, open `:praxis repeat_change_hunter`
-for dot repeat, `:praxis put_before_hunter` for linewise placement above, or
-`:praxis change_around_quote_hunter` for replacing a quoted value including
+For targeted practice before a composition, open `:Praxis repeat_change_hunter`
+for dot repeat, `:Praxis put_before_hunter` for linewise placement above, or
+`:Praxis change_around_quote_hunter` for replacing a quoted value including
 its delimiters. These Additional Lessons are appended to the catalog so
 existing challenge positions remain intact.
 

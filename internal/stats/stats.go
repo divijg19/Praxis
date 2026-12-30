@@ -77,13 +77,11 @@ func ProgressPath() string {
 	return filepath.Join(xdg, "praxis", "progress.json")
 }
 
-func path() string { return ProgressPath() }
-
 // Queue local writers instead of waking every goroutine on each lock retry.
 var writers = make(chan struct{}, 1)
 
 func acquireLock() (func(), error) {
-	lock := path() + ".flock"
+	lock := ProgressPath() + ".flock"
 	if err := os.MkdirAll(filepath.Dir(lock), 0o755); err != nil {
 		return nil, err
 	}
@@ -160,7 +158,7 @@ func Load() (Progress, error) {
 }
 
 func load(locked bool) (Progress, error) {
-	data, err := os.ReadFile(path())
+	data, err := os.ReadFile(ProgressPath())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return empty(), nil
@@ -180,7 +178,7 @@ func load(locked bool) (Progress, error) {
 		defer unlock()
 		return load(true)
 	}
-	backup := path() + ".corrupt"
+	backup := ProgressPath() + ".corrupt"
 	if backupErr := saveBackup(backup, data); backupErr != nil {
 		if os.IsExist(backupErr) {
 			return empty(), fmt.Errorf("%w; no new backup saved: %s already exists", err, backup)
@@ -224,7 +222,7 @@ func save(p Progress) error {
 		return err
 	}
 	p.Format = currentFormat
-	dir := filepath.Dir(path())
+	dir := filepath.Dir(ProgressPath())
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -250,7 +248,7 @@ func save(p Progress) error {
 		_ = os.Remove(tmp.Name())
 		return err
 	}
-	if err := os.Rename(tmp.Name(), path()); err != nil {
+	if err := os.Rename(tmp.Name(), ProgressPath()); err != nil {
 		_ = os.Remove(tmp.Name())
 		return err
 	}
@@ -281,7 +279,7 @@ func Reset() error {
 	}
 	defer unlock()
 	// Refuse unexpected directories before deleting either file.
-	files := []string{path(), path() + ".corrupt"}
+	files := []string{ProgressPath(), ProgressPath() + ".corrupt"}
 	for _, p := range files {
 		info, err := os.Lstat(p)
 		if err != nil && !os.IsNotExist(err) {

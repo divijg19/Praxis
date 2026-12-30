@@ -5,9 +5,10 @@
 
 local self = debug.getinfo(1, "S").source:sub(2)
 local ROOT = vim.fn.fnamemodify(self, ":h:h:h")
-vim.opt.runtimepath:prepend(ROOT .. "/nvim")
-local util = require("praxis.util")
-local bin = util.bin()
+vim.opt.runtimepath:prepend(ROOT)
+local client = require("praxis.client")
+local input = require("praxis.input")
+local bin = client.bin()
 
 -- IDs come from the CLI so the harness cannot drift from the catalog.
 local all_ids = vim.fn.systemlist({ bin, "catalog", "--ids" })
@@ -20,7 +21,7 @@ local results = {}
 local descs = {}
 
 local function replay(id)
-  local d = util.describe(id)
+  local d = client.describe(id)
   descs[id] = d
   if type(d) ~= "table" or type(d.content) ~= "table" or #d.content == 0 then
     print("FAIL " .. id .. ": could not describe")
@@ -28,7 +29,7 @@ local function replay(id)
     return
   end
 
-  local tr = util.trace(id)
+  local tr = client.trace(id)
   if not tr then
     print("FAIL " .. id .. ": no valid canonical solution trace")
     results[id] = "FAIL"
@@ -50,7 +51,7 @@ local function replay(id)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, d.content)
   vim.api.nvim_set_option_value("modifiable", d.verify ~= "cursor", { buf = buf })
   vim.api.nvim_win_set_cursor(0, { row, col })
-  local capture = require("praxis.keylog").start(buf)
+  local capture = require("praxis.input").start(buf)
   vim.api.nvim_feedkeys(tr.keys, "ntx", true)
   local recorded = capture.stop()
 
@@ -61,11 +62,11 @@ local function replay(id)
     local r, col0 = unpack(vim.api.nvim_win_get_cursor(0))
     local current = vim.api.nvim_buf_get_lines(buf, r - 1, r, false)[1]
     if current then
-      local charcol = util.byte_to_char(current, col0)
+      local charcol = input.byte_to_char(current, col0)
       solved = vim.fn.strcharpart(current, charcol, 1) == d.target
     end
   else
-    solved = util.check_buffer(buf, d.result)
+    solved = input.check_buffer(buf, d.result)
   end
 
   if recorded.tainted or #recorded.keys ~= key_count or table.concat(recorded.keys) ~= tr.keys then

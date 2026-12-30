@@ -43,7 +43,7 @@ local function exercise(width, height)
     rpc("exec_lua", "vim.o.background = ...", { width <= 60 and "light" or "dark" })
     rpc(
       "exec_lua",
-      [[vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/nvim")
+      [[vim.opt.runtimepath:prepend(vim.fn.getcwd())
       vim.cmd("runtime plugin/praxis.lua")]],
       {}
     )
@@ -76,7 +76,7 @@ local function exercise(width, height)
     input("\\h", "1/3")
     input(":split<CR>", "Practice interrupted")
     input(":close<CR>:Praxis grid_rush<CR>", "Retry")
-    rpc("exec_lua", [[require("praxis.util").send = function() return '{"verified":false}' end]], {})
+    rpc("exec_lua", [[require("praxis.client").send = function() return '{"verified":false}' end]], {})
     input("jllllll", "No completion was recorded.")
     input(":Praxis absent<CR>", "doesn't exist")
     rpc("set_var", "mapleader", " ")

@@ -71,20 +71,21 @@ on_run(function()
   })
 end)
 task_end()
-go_task("fmt-check", "Check Go and Lua formatting.", { "run", "./tools/verify", "--suite=format" })
+go_task("fmt-check", "Check Go, Lua and shell formatting.", { "run", "./tools/verify", "--suite=format" })
 go_task(
   "lint",
   "Run Go diagnostics and load Lua modules in Neovim.",
   { "run", "./tools/verify", "--suite=lint" }
 )
 task("fmt")
-set_menu({ usage = "xmake fmt", description = "Format Go and Lua sources in place." })
+set_menu({ usage = "xmake fmt", description = "Format Go, Lua and shell sources in place." })
 on_run(function()
   os.execv("gofmt", { "-w", "." })
-  os.execv("stylua", { "--verify", "." })
+  os.execv("stylua", { "." })
+  os.execv("shfmt", { "-w", "-i", "4", "-ci", "install.sh", "tools" })
 end)
 task_end()
-for _, suite in ipairs({ "plugin", "lua", "ui", "replay", "journey", "integration" }) do
+for _, suite in ipairs({ "plugin", "lua", "ui", "replay", "journey", "installer", "integration" }) do
   go_task(
     "test-" .. suite,
     "Run the " .. suite .. " suite.",
@@ -93,8 +94,7 @@ for _, suite in ipairs({ "plugin", "lua", "ui", "replay", "journey", "integratio
 end
 
 task("install-tools")
-set_menu({ usage = "xmake install-tools", description = "Install the CI linter." })
+set_menu({ usage = "xmake install-tools", description = "Install pinned format, lint and shell tools." })
 on_run(function()
-  local version = os.getenv("GOLANGCI_LINT_VERSION") or "v2.15.0"
-  os.execv("go", { "install", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@" .. version })
+  os.execv("bash", { "tools/install-tools.sh" })
 end)

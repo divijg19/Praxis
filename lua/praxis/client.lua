@@ -1,38 +1,29 @@
 local M = {}
 
--- Canonical invocation name. The CLI binary and the Neovim entry point share
--- this lowercase name. Vim requires user commands to start with an uppercase
--- letter, so the Neovim command is derived from it at that single boundary.
-M.name = "praxis"
-
-function M.command()
-  local name = M.name:gsub("^%l", string.upper)
-  return name
+-- A managed package stays paired with the engine from its own release. Resolve
+-- symlinks so a native package linked through current/ still finds that engine.
+local source = debug.getinfo(1, "S").source:sub(2)
+local package_root = vim.fn.fnamemodify(vim.uv.fs_realpath(source) or source, ":h:h:h")
+local paired = nil
+if vim.fn.filereadable(package_root .. "/.praxis-managed") == 1 then
+  paired = package_root .. "/praxis"
 end
 
--- Run the Neovim entry point. All internal invocations go through here so the
--- command name cannot drift from the canonical lowercase name.
-function M.invoke(args)
-  local suffix = args and args ~= "" and (" " .. args) or ""
-  vim.cmd(M.command() .. suffix)
-end
-
--- The certification gate injects an absolute binary path; interactive use
--- falls back to `praxis` on $PATH. Every CLI call must go through here.
+-- Resolution order: explicit override, paired release, managed engine for a
+-- plugin-manager checkout, then PATH. No network or filesystem mutation.
 function M.bin()
-  return vim.env.PRAXIS_BIN or "praxis"
-end
-
-function M.is_scratch(buf)
-  return vim.api.nvim_buf_is_valid(buf)
-    and vim.b[buf].praxis_owned == true
-    and vim.api.nvim_get_option_value("buftype", { buf = buf }) == "nofile"
-end
-
-function M.close(buf)
-  if M.is_scratch(buf) then
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  if vim.env.PRAXIS_BIN and vim.env.PRAXIS_BIN ~= "" then
+    return vim.env.PRAXIS_BIN
   end
+  if paired then
+    return paired
+  end
+  local data = vim.env.XDG_DATA_HOME or (vim.env.HOME .. "/.local/share")
+  local managed = (vim.env.PRAXIS_INSTALL_DIR or data .. "/praxis-install") .. "/current/praxis"
+  if vim.fn.executable(managed) == 1 then
+    return managed
+  end
+  return "praxis"
 end
 
 local guidance = {
@@ -207,18 +198,6 @@ function M.hint(id, level, preview, attempt)
 end
 
 -- Byte-exact buffer comparison shared by the product validator and replay.
-function M.check_buffer(buf, result_lines)
-  local current = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-  if #current ~= #result_lines then
-    return false
-  end
-  for i = 1, #current do
-    if current[i] ~= result_lines[i] then
-      return false
-    end
-  end
-  return true
-end
 
 -- Fetch an internal solution trace. Requires PRAXIS_DEV=1 in the environment.
 function M.trace(id)
@@ -233,11 +212,6 @@ function M.trace(id)
     return nil
   end
   return tr
-end
-
--- Convert a byte column index to a character column index within a line.
-function M.byte_to_char(line, bytecol)
-  return vim.fn.strchars(string.sub(line, 1, bytecol))
 end
 
 -- Run a praxis subcommand capturing stdout. Returns nil on a non-zero exit so
@@ -266,45 +240,6 @@ function M.start(id)
     return nil, problem or malformed
   end
   return token
-end
-
--- Close the current Praxis buffer and open `id` (or the hub when id is empty)
--- through the praxis command, so navigation state resets cleanly. This is the
--- single open-next/back path shared by the hub and the challenge screen.
-function M.continue(id)
-  -- Re-entry cleans up owned buffers and preserves the original return buffer.
-  M.invoke(id)
-end
-
-function M.exit_label()
-  return M.standalone and "[q] Quit." or "[q] Back."
-end
-
-function M.return_to_previous()
-  if M.standalone then
-    vim.cmd("quitall")
-    return
-  end
-  local owned = vim.api.nvim_get_current_buf()
-  local origin = vim.w.praxis_origin
-  vim.w.praxis_origin = nil
-  if
-    origin
-    and origin.win
-    and vim.api.nvim_win_is_valid(origin.win)
-    and origin.win ~= vim.api.nvim_get_current_win()
-  then
-    vim.api.nvim_win_close(0, false)
-    vim.api.nvim_set_current_win(origin.win)
-  elseif origin and vim.api.nvim_buf_is_valid(origin.buf) then
-    vim.api.nvim_set_current_buf(origin.buf)
-    vim.fn.winrestview(origin.view)
-  else
-    vim.cmd("enew")
-  end
-  if #vim.fn.win_findbuf(owned) == 0 then
-    M.close(owned)
-  end
 end
 
 return M

@@ -119,7 +119,7 @@ func TestProcessLock(t *testing.T) {
 		t.Fatalf("lock handshake: %s, %v", line, err)
 	}
 	old := time.Now().Add(-time.Hour)
-	if err := os.Chtimes(path()+".flock", old, old); err != nil {
+	if err := os.Chtimes(ProgressPath()+".flock", old, old); err != nil {
 		t.Fatal(err)
 	}
 	if err := Reset(); !errors.Is(err, ErrLocked) {

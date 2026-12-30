@@ -113,9 +113,9 @@ function M.show(name, lines, modifiable)
   M.decorate(buf, lines, name:match("^Praxis: "))
   vim.api.nvim_set_option_value("modifiable", modifiable, { buf = buf })
   vim.api.nvim_set_current_buf(buf)
-  local util = require("praxis.util")
-  if util.is_scratch(old) and #vim.fn.win_findbuf(old) == 0 then
-    util.close(old)
+  local navigation = require("praxis.navigation")
+  if navigation.is_scratch(old) and #vim.fn.win_findbuf(old) == 0 then
+    navigation.close(old)
   end
   return buf
 end
@@ -123,7 +123,7 @@ end
 function M.page(name, lines, back)
   local opts = { buffer = M.show(name, lines, false), silent = true, nowait = true }
   vim.keymap.set("n", "q", back or function()
-    require("praxis.util").continue("")
+    require("praxis").open()
   end, opts)
   return opts
 end
@@ -133,7 +133,7 @@ function M.recovery(title, lines, on_back)
   for _, l in ipairs(lines) do
     table.insert(display, l)
   end
-  local back = on_back or require("praxis.util").return_to_previous
+  local back = on_back or require("praxis.navigation").return_to_previous
   local opts = M.page("Praxis", display, back)
   vim.keymap.set("n", "<CR>", back, opts)
 end

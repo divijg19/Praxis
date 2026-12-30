@@ -1,0 +1,45 @@
+*praxis.txt*            Local Vim practice with Praxis
+
+INTRODUCTION                                                     *praxis*
+
+Praxis offers Tutorials, Training and Trials in real Neovim buffers.
+The terminal and editor use the same engine and local progress.
+
+INSTALLATION                                        *praxis-installation*
+
+Use install.sh and choose Plugin or Both, then restart Neovim.
+For a plugin manager install the engine with --engine-only and register
+divijg19/Praxis with the command trigger Praxis. Neovim 0.13+ is required.
+
+COMMANDS                                     *praxis-commands* *:Praxis*
+
+:Praxis                 Open the home screen.
+:Praxis {id}            Start a specific exercise, e.g. :Praxis grid_rush.
+Lua: require("praxis").open() or require("praxis").open("grid_rush").
+
+CONTROLS                                                *praxis-controls*
+
+Home: <Enter> starts or continues, e explores, m mixes, h opens help,
+r reviews when available and q returns to your previous buffer.
+Explore: j/k move, f filters (try core todo or =diw), c clears.
+Mix: choose a seed and count, then press <Enter> to start a round.
+
+PRACTICE                                *praxis-practice* *praxis-hints*
+
+Use typed Vim keys. <Leader>r retries; q leaves practice. In Training
+and Trials <Leader>h previews a hint's cost. Press again to reveal it.
+On success r retries and <Enter> continues. Default <Leader> is backslash.
+
+PROGRESS                                                *praxis-progress*
+
+One verified solve per Core lesson completes onboarding. The suggested
+route moves on after three per exercise. Explore is always available.
+Progress lives in $XDG_DATA_HOME/praxis or ~/.local/share/praxis.
+
+TROUBLESHOOTING                                  *praxis-troubleshooting*
+
+Check :echo exepath('nvim') and run the engine's doctor command.
+Set $PRAXIS_BIN to an absolute engine path to override discovery.
+Install the matching engine and plugin together and restart after upgrades.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -73,6 +74,25 @@ func (v *verifier) runHarness(env []string, name string, args ...string) error {
 	return nil
 }
 
+func (v *verifier) shellFiles() ([]string, error) {
+	files := []string{"install.sh"}
+	err := filepath.WalkDir(filepath.Join(v.root, "tools"), func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".sh") {
+			rel, err := filepath.Rel(v.root, path)
+			if err != nil {
+				return err
+			}
+			files = append(files, rel)
+		}
+		return nil
+	})
+	sort.Strings(files)
+	return files, err
+}
+
 func (v *verifier) checkFormat() error {
 	cmd := exec.Command("gofmt", "-l", ".")
 	cmd.Dir = v.root
@@ -85,8 +105,24 @@ func (v *verifier) checkFormat() error {
 	if files := strings.TrimSpace(out.String()); files != "" {
 		return fmt.Errorf("unformatted files:\n%s", files)
 	}
-	fmt.Println("PASS: clean")
+	fmt.Println("PASS: gofmt clean")
 	return nil
+}
+
+func (v *verifier) checkShellFormat() error {
+	files, err := v.shellFiles()
+	if err != nil {
+		return err
+	}
+	return v.run(nil, "shfmt", append([]string{"-d", "-i", "4", "-ci"}, files...)...)
+}
+
+func (v *verifier) checkShellLint() error {
+	files, err := v.shellFiles()
+	if err != nil {
+		return err
+	}
+	return v.run(nil, "shellcheck", append([]string{"-x"}, files...)...)
 }
 
 // harnessEnv points the Lua harnesses at the freshly built binary and an
@@ -126,7 +162,7 @@ func (v *verifier) checkInstall() error {
 	if err := os.WriteFile(filepath.Join(config, "init.lua"), []byte("vim.g.existing_config = true\n"), 0o600); err != nil {
 		return err
 	}
-	if err := os.Symlink(filepath.Join(v.root, "nvim"), filepath.Join(packages, "praxis")); err != nil {
+	if err := os.Symlink(v.root, filepath.Join(packages, "praxis")); err != nil {
 		return err
 	}
 	env := []string{"HOME=" + home, "PATH=" + v.binDir + string(os.PathListSeparator) + os.Getenv("PATH")}
@@ -152,7 +188,7 @@ func (v *verifier) checkLua() error {
 }
 
 func selectSuites(name string) ([]string, error) {
-	integration := []string{"plugin", "lua", "ui", "standalone", "replay", "journey"}
+	integration := []string{"plugin", "lua", "ui", "standalone", "replay", "journey", "installer"}
 	switch name {
 	case "all", "doctor":
 		return append([]string{"format", "lint", "unit"}, integration...), nil
@@ -185,10 +221,10 @@ func certify(name string) error {
 		tools = append(tools, "nvim")
 	}
 	if name == "all" || name == "doctor" || name == "format" {
-		tools = append(tools, "gofmt", "stylua")
+		tools = append(tools, "gofmt", "stylua", "shfmt")
 	}
 	if name == "all" || name == "doctor" || name == "lint" {
-		tools = append(tools, "golangci-lint")
+		tools = append(tools, "golangci-lint", "shellcheck", "actionlint")
 	}
 	for _, tool := range tools {
 		path, err := exec.LookPath(tool)
@@ -228,9 +264,14 @@ func certify(name string) error {
 	}{
 		{"format", "gofmt -l .", v.checkFormat},
 		{"format", "stylua --check", func() error { return v.run(nil, "stylua", "--check", ".") }},
+		{"format", "shfmt -d", v.checkShellFormat},
 		{"lint", "go build ./...", func() error { return v.run(nil, "go", "build", "./...") }},
 		{"lint", "go vet ./...", func() error { return v.run(nil, "go", "vet", "./...") }},
+		{"lint", "go mod verify", func() error { return v.run(nil, "go", "mod", "verify") }},
+		{"lint", "go mod tidy -diff", func() error { return v.run(nil, "go", "mod", "tidy", "-diff") }},
 		{"lint", "golangci-lint run", func() error { return v.run(nil, "golangci-lint", "run") }},
+		{"lint", "shellcheck", v.checkShellLint},
+		{"lint", "actionlint", func() error { return v.run(nil, "actionlint") }},
 		{"lint", "Neovim module loading", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "-l", "tools/verify/load.lua")
 		}},
@@ -238,7 +279,7 @@ func certify(name string) error {
 		{"", "build praxis binary", func() error { return v.run(nil, "go", "build", "-o", binPath, "./cmd/praxis") }},
 		{"plugin", "native package installation", v.checkInstall},
 		{"bench", "frontend measurements", func() error {
-			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "--cmd", "set runtimepath^=./nvim", "-l", "tools/verify/bench.lua")
+			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n", "--cmd", "set runtimepath^=.", "-l", "tools/verify/bench.lua")
 		}},
 		{"lua", "native Lua frontend tests", v.checkLua},
 		{"ui", "attached Neovim UI", func() error {
@@ -252,6 +293,9 @@ func certify(name string) error {
 		}},
 		{"journey", "tools/journey/journey.lua", func() error {
 			return v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-l", filepath.Join(root, "tools", "journey", "journey.lua"))
+		}},
+		{"installer", "interactive and unattended installer", func() error {
+			return v.run(nil, "bash", "tools/installer/test.sh")
 		}},
 	}
 
@@ -280,7 +324,7 @@ func certify(name string) error {
 }
 
 func main() {
-	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, bench, smoke, integration, plugin, lua, ui, standalone, replay, journey")
+	suite := flag.String("suite", "all", "verification suite: all, doctor, format, lint, bench, smoke, integration, plugin, lua, ui, standalone, replay, journey, installer")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()

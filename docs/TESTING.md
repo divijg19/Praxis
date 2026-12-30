@@ -83,7 +83,7 @@ files and checks listener and window cleanup. Injected completion responses
 cover rejected, lost and malformed verdicts, duplicate goal events and failed
 retries. Real solves exercise recovery and Continue.
 
-Executes the real product, namely `:praxis`, `:praxis <id>`, and real keystrokes, from first launch to completion and back. It validates recovery paths, voice, and navigation. It runs inside `go run ./tools/verify` as one command covering all five test categories.
+Executes the real product, namely `:Praxis`, `:Praxis <id>`, and real keystrokes, from first launch to completion and back. It validates recovery paths, voice, and navigation. It runs inside `go run ./tools/verify` as one command covering all five test categories.
 
 ```bash
 PRAXIS_DEV=1 nvim --headless -u NONE -l tools/journey/journey.lua
@@ -93,25 +93,37 @@ PRAXIS_DEV=1 nvim --headless -u NONE -l tools/journey/journey.lua
 
 ## Verification
 
-Linux amd64 CI runs Go tests and integration journeys with the Go version
-in `go.mod` and Neovim 0.13.0. The full gate runs with stable Go and stable
-Neovim. Other OS/architecture combinations are unverified.
+Linux amd64 CI runs Go tests and integration journeys with Go 1.27.x
+(`check-latest: true`) and minimum Neovim 0.13.0 in one job, then the full
+gate with stable Neovim in a parallel job. Release tags reuse the same
+validation workflow before packaging. Other OS/architecture combinations are
+unverified.
 
 ```bash
 go run ./tools/verify
 ```
 
-Runs: `go build`, `go vet`, `gofmt`, `golangci-lint`, `go test`, native installation, replay (the entire catalog), and the learner journey. Any failed check stops the gate with a non-zero exit. This is the single command to verify all five categories, namely Correctness, Integrity, Regression, Replay, and Learner Journey, before committing.
+Runs format checks (`gofmt`, `stylua`, `shfmt`), `go build`, `go vet`,
+`go mod verify`, `go mod tidy -diff`, `golangci-lint`, `shellcheck`,
+`actionlint`, Go tests, plugin/lua/ui load suites, standalone journeys,
+replay of the entire catalog, the learner journey, and installer
+certification including interactive pseudo-terminal scenarios. Any failed
+check stops the gate with a non-zero exit. This is the single command to
+verify all five categories, namely Correctness, Integrity, Regression, Replay,
+and Learner Journey, before committing.
 
-Install [StyLua 2.7.0](https://github.com/JohnnyMorganz/StyLua/releases/tag/v2.7.0)
-and Neovim on `PATH`. Use `xmake install-tools` for the Go linter. The gate
-builds one `praxis` binary into a temporary directory for integration tests.
+Install the pinned tools with `bash tools/install-tools.sh` and ensure
+`$(go env GOPATH)/bin` is on `PATH`. It installs golangci-lint 2.16.0,
+actionlint 1.7.12, StyLua 2.7.0, ShellCheck 0.12.0, shfmt 3.15.0 and XMake
+3.1.3. Neovim 0.13+ is also required. The gate builds one `praxis` binary into
+a temporary directory for integration tests.
 
-`xmake fmt-check` checks Go and Lua formatting without writing files.
-`xmake fmt` explicitly rewrites both, including XMake and embedded Lua.
+`xmake fmt-check` checks Go, Lua and shell formatting without writing files.
+`xmake fmt` rewrites all three in place.
 Editors should use `stylua.toml` (Lua 5.1 syntax shared with Neovim's LuaJIT).
-`xmake lint` builds and checks Go, compiles Lua harnesses, and requires all
-frontend modules inside Neovim. Direct suite names are `format` and `lint`.
+`xmake lint` builds and checks Go modules, runs Go and shell linters, checks
+workflows with actionlint, compiles Lua harnesses, and requires all frontend
+modules inside Neovim. Direct suite names are `format` and `lint`.
 
 ### Developer tasks
 
@@ -119,7 +131,7 @@ frontend modules inside Neovim. Direct suite names are `format` and `lint`.
 an artificially aged live lock, exit without unlock, and exact write counts.
 `TestSupersededAttempt` checks stale reveals, completion and reset.
 
-Install [XMake](https://xmake.io/) 3.1.3 to match CI, or use Go directly.
+Install XMake 3.1.3 (included by `tools/install-tools.sh`) to match CI, or use Go directly.
 Run `xmake --help` from the repository root for available tasks. Ensure
 `GOBIN` (default `$(go env GOPATH)/bin`) is on `PATH`.
 
@@ -130,7 +142,7 @@ Run `xmake --help` from the repository root for available tasks. Ensure
 | `xmake test` | `go test ./... -count=1` |
 | `xmake race` | `go test -race ./...` |
 | `xmake verify`, `xmake certify` | `go run ./tools/verify` |
-| `xmake install-tools` | `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` (override with `GOLANGCI_LINT_VERSION`) |
+| `xmake install-tools` | `bash tools/install-tools.sh` (pinned Go, format, lint and shell tools) |
 | `xmake clean` | Remove the root CLI binary |
 
 XMake stores local configuration in `.xmake/`. CI checks build and cleanup,
@@ -149,11 +161,12 @@ tests and a native package startup check. For focused integration checks:
 | `xmake test-tui` | `standalone` (terminal journeys through both hosts and comparison of every recorded solve) |
 | `xmake test-replay` | `replay` (canonical solutions) |
 | `xmake test-journey` | `journey` (learner paths and typed solutions) |
+| `xmake test-installer` | `installer` (unattended, ownership, transition, failure and PTY interactive installer tests) |
 | `xmake test-integration` | `integration` (all integration suites sharing one temporary binary) |
 
 `doctor` and `smoke` are also suite names. Only the default `all` certifies a
-release. For local iteration, `xmake watch -d nvim -c "xmake test-journey"`
-watches frontend sources without watching build outputs.
+release. For local iteration, run focused suites such as
+`xmake test-journey` or `xmake test-installer`.
 
 `xmake dev` launches standalone practice with temporary progress that is
 deleted on exit. `xmake run` uses your ordinary progress.
@@ -163,7 +176,7 @@ checks for unexpected hit-enter prompts during practice, hints, resize,
 verification, interruption and recovery. It uses private progress per size.
 `tools/verify/install.lua` also checks normal Neovim startup in a private home
 with an existing `init.lua`, a native package link, and the binary on `PATH`.
-It types the lowercase entry command with and without a challenge ID.
+It types `:Praxis` with and without a challenge ID.
 
 `tools/verify/standalone.lua` runs the packaged binary outside the checkout
 and opens the native plugin in a separate editor with the same private progress.
@@ -171,9 +184,22 @@ It checks navigation, resize, hints, retries, interruption, rejected input and
 corrupt progress recovery. Only the driver requests development traces. It
 types each solution in both hosts and compares the verified events, including
 key counts, marks and hint costs. Run `go run ./tools/verify --suite=standalone`
-for this check alone. The tag workflow runs `bash tools/package.sh "$GITHUB_REF_NAME" dist`
-on Linux. It tests the extracted executable, version, doctor and packaged
-plugin before uploading the tarball and SHA-256 checksum as an Actions artifact.
+for this check alone.
+
+`tools/installer/test.sh` certifies `install.sh` offline: unattended mode
+validation, standalone and plugin-only installs without `praxis` on `PATH`,
+all six frontend transitions, update/repair ownership refusal, checksum
+failure cleanup, dry-run and engine-only plugin-manager use, plus real
+pseudo-terminal menus, piped source, cancellation, Ctrl-C and progress
+preservation.
+
+The tag workflow runs `bash tools/package.sh "$GITHUB_REF_NAME" dist` on
+Linux. It tests the extracted executable, version, CLI help, doctor, lazy
+packaged plugin and standalone certification before publishing the tarball,
+`checksums.txt` and `install.sh` as a public GitHub Release with build
+provenance attestation. CI runs the same packaging step with
+`--layout-only`, since the full standalone suite already runs in the gate.
+See [RELEASING.md](./RELEASING.md) for the full release flow.
 
 ---
 
@@ -206,6 +232,6 @@ request instead of two; hardware and progress size affect elapsed time.
 6. **Review**: push the working branch alone. Open one PR against `main` with exactly that commit and its title. Verify the head, wait for all checks to pass, then submit one `COMMENTED` review containing only the exact commit title.
 7. **Merge**: merge the reviewed head using a merge commit. Verify the PR merge SHA against `origin/main`, its second parent against the reviewed head and its tree against the certified tree.
 8. **Sync**: fast-forward the working branch to merged `main` and push it.
-9. **Tag**: tag that merge SHA and push only the version tag. Verify both remote branches and the tag agree. Wait for successful package verification and upload before continuing. Do not create issues or a GitHub Release.
+9. **Tag**: tag that merge SHA and push only the version tag. Verify both remote branches and the tag agree. Wait for the Release workflow to validate, package, attest, publish and publicly install the release; verify the three assets, provenance and public install before stopping. Do not create issues. See [RELEASING.md](./RELEASING.md).
 
 Every release follows the same process. Do not skip steps.

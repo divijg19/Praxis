@@ -88,8 +88,8 @@ Enforced by: `TestDescriptionForCompleteness`, `TestDescriptionForUnknown`.
 
 | Command | Output | Exit | Enforced by |
 |---|---|---|---|
-| `praxis help` | CLI reference for learner commands | 0 | TestStartAndComplete |
-| `praxis version` | Build identity, target and Go runtime | 0 | TestInstallation |
+| `praxis help`, `praxis --help` | CLI reference for learner commands | 0 | TestStartAndComplete |
+| `praxis version`, `praxis --version` | Build identity, target and Go runtime | 0 | TestInstallation |
 | `praxis doctor` | Check executable, Neovim and progress access; report terminal availability | 0 / 1 | TestInstallation |
 | `praxis play [id]` | Launch standalone practice in a terminal; optionally open one challenge | 0 / 1 | TestRedirectedLaunch |
 | `praxis` (bare) | Interactive practice on a terminal; next ID and help hint if redirected | 0 / 1 | TestRedirectedLaunch |
@@ -490,7 +490,7 @@ Allow at least 40 columns by 12 rows for practice. Text labels work without
 color. `PraxisTitle`, `PraxisSection`, `PraxisKey`, `PraxisHint` and
 `PraxisComplete` inherit native highlight groups and accept colorscheme overrides.
 
-The Hub is the primary surface for returning users. It answers "where am I and what should I do next?" and is opened automatically on `:praxis` for non-first-time users.
+The Hub is the primary surface for returning users. It answers "where am I and what should I do next?" and is opened automatically on `:Praxis` (or `praxis`) for non-first-time users.
 
 ### Layout
 

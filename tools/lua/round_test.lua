@@ -1,6 +1,6 @@
 local check, press, screen = ...
-local util = require("praxis.util")
-util.invoke("")
+local client = require("praxis.client")
+require("praxis").open()
 local function mix(seed, count)
   local answers = { seed, count }
   vim.ui.input = function(_, fn)
@@ -15,7 +15,7 @@ check("invalid count", screen():find("Choose a count"))
 press("q")
 mix("morning", "2")
 check("ordered preview", screen():find("Put a Line Above.*Repeat Choice Trial"))
-check("no start", util.status().starts == 0)
+check("no start", client.status().starts == 0)
 press("<CR>")
 press("yykP")
 vim.cmd("doautocmd TextChanged")

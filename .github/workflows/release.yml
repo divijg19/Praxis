@@ -13,33 +13,79 @@ on:
       - 'v*'
 
 jobs:
-  certify:
-    uses: ./.github/workflows/ci-reuse.yml
-    with:
-      certify: true
+  validate:
+    uses: ./.github/workflows/validate.yml
 
-  release:
-    needs: certify
+  publish:
+    needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v6
+      - name: Check out full history
+        uses: actions/checkout@v7
         with:
-          go-version: stable
+          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: rhysd/action-setup-vim@v1
+      - name: Set up Go 1.27.x
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+
+      - name: Set up stable Neovim
+        uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
           version: stable
 
-      - name: Package and verify extracted binary and plugin
+      - name: Validate release commit
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          bash tools/release-check.sh "$GITHUB_REF_NAME" origin/main
+
+      - name: Package and certify release assets
         run: bash tools/package.sh "$GITHUB_REF_NAME" dist
 
-      - name: Upload verified package and checksum
-        uses: actions/upload-artifact@v7
+      - name: Smoke-test release assets locally
+        run: bash tools/installer/smoke.sh local "$GITHUB_REF_NAME" dist
+
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@v4
         with:
-          name: praxis-${{ github.ref_name }}
-          path: dist/
-          if-no-files-found: error
+          subject-path: dist/*
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --draft --verify-tag --latest=true \
+            --title "Praxis $GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Verify draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/draft"
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/draft"
+          cmp dist/checksums.txt "$RUNNER_TEMP/draft/checksums.txt"
+          (cd "$RUNNER_TEMP/draft" && sha256sum -c checksums.txt)
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest=true
+          published=$(gh release view "$GITHUB_REF_NAME" \
+            --json isDraft,isLatest,assets \
+            --jq '.isDraft == false and .isLatest == true and (.assets | length) == 3')
+          test "$published" = true
+
+      - name: Verify anonymous public installation
+        run: bash tools/installer/smoke.sh public "$GITHUB_REF_NAME"
