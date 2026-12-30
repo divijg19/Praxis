@@ -35,7 +35,7 @@ The engine is a single-module Go project under `github.com/divijg19/Praxis`.
 
 | Package | Responsibility |
 |---|---|---|
-| `cmd/praxis` | CLI: `describe`, `catalog` (`--ids`/`--core`/`--json`), `next`, `stats` (`--json`), `report` (`--json`), `round` (`--count`/`--json`), `start`, `hint`, `complete`, `verify`, `reset`, `help`; `trace`/`dev mark-complete` are dev-only |
+| `cmd/praxis` | Launch and diagnostics (`play`, `doctor`, `version`), content (`describe`, `catalog`, `round`), progress (`status`, `next`, `stats`, `report`, `reset`), attempts (`start`, `hint`, `complete`, `verify`) and `help`; `trace`/`dev mark-complete` are dev-only |
 | `internal/challenge` | `Challenge` struct plus `Layer` and `Verify` constants: the core data model |
 | `internal/score` | Only mark computation, from verified keys, par, and hint cost |
 | `internal/verify` | Config-free clean-Neovim replay of key logs |
@@ -208,11 +208,12 @@ table.
 
 ### Runtime Loop
 
-A challenge is a scratch (`nofile`) buffer; exactly one "Praxis" surface
-is visible at a time. The loop:
+A challenge is a scratch (`nofile`) buffer. Windows can show independent
+surfaces. The loop:
 
-1. `:praxis [<id>]` (or onboarding `s` / hub `<CR>`) → `challenge.open(id)`.
-2. `challenge.open` fetches the description from the `praxis` CLI, renders
+1. A direct ID, home action, Catalog selection or Mix starts `challenge.open`.
+2. `praxis start <id> --json` records a start and returns its token and
+   description in one request. The frontend renders
    `content`, and arms an autocmd: `CursorMoved` for cursor challenges,
    or `TextChanged` / `InsertLeave` for buffer / composite challenges.
 3. `vim.on_key` captures input in the active challenge buffer and window.
@@ -223,7 +224,7 @@ is visible at a time. The loop:
    config-free Neovim and returns a verdict. Only verified runs are persisted.
    The buffer is replaced with a result card showing provenance for every value.
 5. Only a verified result with valid measurements enables `r` to retry and
-   `<Enter>` to continue via `praxis next`. Failed verification, interruption
+   `<Enter>` to continue via `praxis next` or the current round. Failed verification, interruption
    and failed retries offer `<leader>r` and `q` (Back). Capture resumes only
    after a successful start.
 

@@ -111,8 +111,8 @@ menu hierarchy.
 
 Both hosts offer `[m]` Mix for optional seeded practice. In the CLI,
 `praxis round <seed>` lists existing challenges in a deterministic order. A
-round is a learner-held intention, not saved state; it opens no new screen,
-filters by no progress, and changes no marks or progression.
+round preview stays in memory. Ordering ignores progress. Each verified
+solve uses the same marks and progression rules as direct practice.
 
 ---
 

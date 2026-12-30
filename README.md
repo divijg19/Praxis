@@ -87,12 +87,17 @@ solve of each Core lesson finishes onboarding. The suggested route repeats
 each exercise until you have three verified solves.
 
 In Explore, use `j` and `k` to select any exercise and Enter to practice.
-`[x]` marks exercises solved at least once. `q` takes you back to your selection.
+`[x]` marks exercises solved at least once. Press `f` to filter (try `core todo`
+or `=diw`), `c` to clear. `q` takes you back to your selection.
+
+Press `m` at home for Mix. Enter a seed and exercise count, preview the
+round, then press Enter to begin. Enter after each verified result continues
+in round order. Leaving the round keeps recorded solves.
 
 Inside a challenge, `[<leader>r]` retries. Training and Trial challenges also
 offer `[<leader>h]` for an opt-in hint: the first press previews the cost, the
 second reveals the text. Revealed hints add key-equivalents to that attempt's
-marks and are cleared on retry.
+effective key count and are cleared on retry. The default leader is `\`.
 
 Run `praxis report` for a private, read-only summary of verified practice. It
 writes nothing and produces no score or ranking. `praxis round <seed>` lists a

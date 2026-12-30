@@ -39,7 +39,9 @@ Keys and edits are different and must never be compared directly:
 
 Internal expansions of commands such as `x` and `.` add no typed keys.
 Replay must reach the goal from the captured input alone. Training and Trial
-result cards show both verified keys and par; Tutorial cards omit metrics.
+result cards show both verified keys and par; Tutorial cards show progress
+without key counts, par or marks. A shorter verified alternative retains
+its own key count and leaves the canonical par unchanged.
 
 The verifier replays up to 10,000 keys once in a clean Neovim process.
 It checks the state before each subsequent typed key and at a final no-op,

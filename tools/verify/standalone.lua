@@ -170,6 +170,19 @@ for _, plugin in ipairs({ false, true }) do
     { "morning\r", "Exercises (" },
     { "2\r", "Put a Line Above" },
     { "", "Repeat Choice Trial" },
+    { "\r", "Copy the second line" },
+    { "yykP", "Practice target reached." },
+    { "\r", "Set every value to done" },
+    { "$ciwdone\027j$.j$.", "Run verified." },
+    { "\r", "Round complete." },
+    { "q", "So far:" },
+    { "e", "Praxis Catalog" },
+    { "f", "Filter (words" },
+    { "done grid_rush\r", "Filter: done grid_rush" },
+    { "\r", "Move to the star" },
+    { "j6l", "Run verified." },
+    { "q", "Filter: done grid_rush" },
+    { "c", "[x] Find Hunter" },
     { "q", "So far:" },
     { ":set laststatus=2 statusline=width=%{&columns}\r", "width=40", width = 40 },
     { "h", "Practice help" },
@@ -183,7 +196,11 @@ for _, plugin in ipairs({ false, true }) do
     { "q", "So far:" },
   }, nil, nil, plugin)
 end
-assert(cli({ "report", "--json" }).runs == 3 + 2 * #items)
+local final = cli({ "report", "--json" })
+assert(final.runs == 3 + 2 * (#items + 3))
+assert(final.recent[3].id == "put_before_hunter" and final.recent[4].id == "trial_repeat_choice")
+assert(final.recent[5].id == "grid_rush" and final.recent[5].verified_keys == 3)
+print("PASS both hosts finish a round and verify an alternative solution from a filtered Catalog")
 local file = home .. "/praxis/progress.json"
 vim.fn.writefile({ "{broken" }, file)
 for _, plugin in ipairs({ false, true }) do

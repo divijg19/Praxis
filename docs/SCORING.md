@@ -29,6 +29,9 @@ otherwise       → 1 mark
 Every verified completion earns at least one mark. Marks are monotone in both
 `K` and `H`, property-tested in `internal/score`.
 
+The practice target counts verified solves regardless of marks. A result's
+`remaining` value never affects `K`, `P`, `H` or the mark calculation.
+
 ## What marks are not
 
 - No XP, levels, badges, leaderboards, Elo, or aggregate score.

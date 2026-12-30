@@ -141,3 +141,4 @@ source, no progress input — so every learner sees the same round from the same
 seed. Rounds never filter by mastery or completions, never gate access, never
 change marks or progression, and never write `Event.Seed`. The catalog stays
 flat and ungated; a round is only an alternative way to step through it.
+Catalog filters affect the visible list only. Mix always draws from the full catalog.

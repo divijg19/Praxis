@@ -117,6 +117,7 @@ a new attempt or leave the other editor in control.
 | Command | Output | Exit | Enforced by |
 |---|---|---|---|
 | `praxis start <id>` | Silent; records effort only | 0 / 1 | TestStartAndComplete |
+| `praxis start <id> --json` | Records an interactive start; returns description and attempt | 0 / 1 | TestStartJSON |
 | `praxis complete <id>` | stdin key-log JSON → verified verdict + marks JSON | 0 / 1 | TestStartAndComplete, TestTaintedCompletionRejected |
 | `praxis verify <id>` | same replay, diagnostic only, no write | 0 / 1 | TestStartAndComplete, TestHintCostDerivedAndSpoofProof |
 | `praxis stats --json` | full canonical progress JSON | 0 | TestCatalogJSONHasNoSpoilers |
@@ -503,7 +504,7 @@ Next: Grid Rush
 Tutorial / Movement
 Verified solves: 1/3 to advance
 [Enter] Continue
-[e] Explore   [h] Help   [q] Back.
+[e] Explore [m] Mix [h] Help [q] Back.
 ```
 
 Before the first start, Enter begins onboarding. Returning learners see the
@@ -517,6 +518,7 @@ after five distinct challenges have been completed.
 | `<CR>` | Opens the next challenge directly (never opens Hub as intermediate step) |
 | `r` | Opens the recommended review challenge (only shown when a review is recommended) |
 | `e` | Explore the Catalog |
+| `m` | Preview a deterministic Mix |
 | `h` | Help with progression, hints and controls |
 | `q` | Return to the previous buffer or quit standalone |
 
