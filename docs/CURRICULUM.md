@@ -109,7 +109,7 @@ menu hierarchy.
   of layer or Tutorial tier. Select any exercise with `j`/`k` and Enter;
   exploration leaves the suggested progression rules unchanged.
 
-The CLI also offers an optional practice aid, not a surface or mode:
+Both hosts offer `[m]` Mix for optional seeded practice. In the CLI,
 `praxis round <seed>` lists existing challenges in a deterministic order. A
 round is a learner-held intention, not saved state; it opens no new screen,
 filters by no progress, and changes no marks or progression.

@@ -68,7 +68,7 @@ function M.open(status)
   if review then
     table.insert(lines, "[r] Review: " .. review.name)
   end
-  table.insert(lines, "[e] Explore   [h] Help   " .. util.exit_label())
+  table.insert(lines, "[e] Explore [m] Mix [h] Help " .. util.exit_label())
   if status.catalog.completed >= 5 then
     local m = status.mastery
     table.insert(lines, "")
@@ -96,6 +96,9 @@ function M.open(status)
   end
   map("e", function()
     require("praxis.catalog").open()
+  end)
+  map("m", function()
+    require("praxis.round").prompt(status.catalog.total)
   end)
   map("h", function()
     help(status.practice_target)

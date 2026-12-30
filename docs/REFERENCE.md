@@ -202,6 +202,11 @@ Enforced by: `TestReportEmpty`, `TestReportDescriptiveAndReadOnly`,
 
 ### `praxis round`
 
+Press `m` (Mix) at home to preview a seeded round in either host. Enter a
+seed and count, then Enter to start. On a verified result Enter advances in
+round order. `q` returns to the preview at the current exercise, then home.
+Leaving the preview discards the ordering. Verified solves persist normally.
+
 Returns a **deterministic, seeded mix** of existing challenge IDs, one per
 line in curriculum-independent order. A round is a view over the catalog: it
 reads no progress, writes no state, uses no `Event.Seed`, changes no marks or
