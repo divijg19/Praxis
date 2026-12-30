@@ -120,19 +120,22 @@ function M.show(name, lines, modifiable)
   return buf
 end
 
-function M.recovery(title, lines)
+function M.page(name, lines, back)
+  local opts = { buffer = M.show(name, lines, false), silent = true, nowait = true }
+  vim.keymap.set("n", "q", back or function()
+    require("praxis.util").continue("")
+  end, opts)
+  return opts
+end
+
+function M.recovery(title, lines, on_back)
   local display = { title, "" }
   for _, l in ipairs(lines) do
     table.insert(display, l)
   end
-  local buf = M.show("Praxis", display, false)
-
-  local function back()
-    require("praxis.util").return_to_previous()
-  end
-
-  vim.keymap.set("n", "<CR>", back, { buffer = buf, nowait = true, silent = true })
-  vim.keymap.set("n", "q", back, { buffer = buf, nowait = true, silent = true })
+  local back = on_back or require("praxis.util").return_to_previous
+  local opts = M.page("Praxis", display, back)
+  vim.keymap.set("n", "<CR>", back, opts)
 end
 
 return M
