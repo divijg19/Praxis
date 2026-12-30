@@ -115,6 +115,7 @@ function M.open(id, on_back, on_continue)
       or verdict.marks > 3
       or not integer(verdict.hint_cost, 0)
       or not integer(verdict.completions, 1)
+      or not integer(verdict.remaining, 0)
     then
       show_card({
         "Could not confirm the result.",
@@ -127,9 +128,9 @@ function M.open(id, on_back, on_continue)
     end
 
     state.phase = "verified"
-    local display = { "Run verified.", "" }
+    local display = { "Run verified.", desc.name, "" }
     if state.layer ~= "Tutorial" then
-      table.insert(display, "Keys: " .. verdict.keys .. "   (verified by clean replay)")
+      table.insert(display, "Keys: " .. verdict.keys .. "   (clean replay)")
       table.insert(display, "Par: " .. verdict.par .. " canonical keys")
       table.insert(display, "Marks: " .. string.rep("*", verdict.marks) .. string.rep("-", 3 - verdict.marks))
       if verdict.hint_cost > 0 then
@@ -141,10 +142,15 @@ function M.open(id, on_back, on_continue)
       display,
       verdict.completions == 1 and "Completed once." or "Completed " .. verdict.completions .. " times."
     )
-    table.insert(display, "")
-    table.insert(display, "[r] Retry.")
-    table.insert(display, "[Enter] Continue.")
-    table.insert(display, "[q] Back.")
+    local remaining = verdict.remaining
+    table.insert(
+      display,
+      remaining == 0 and "Practice target reached."
+        or (
+          remaining == 1 and "1 more solve for this target." or remaining .. " more solves for this target."
+        )
+    )
+    table.insert(display, "[r] Retry   [Enter] Continue   [q] Back")
     show_card(display)
     vim.keymap.set("n", "r", function()
       reset_challenge()

@@ -464,6 +464,12 @@ Derived from `Completions`:
 
 ## Reflection (Internal)
 
+On successful recording, `complete` includes `remaining`: the nonnegative
+number of solves still needed for this exercise's practice target. The result
+card shows this alongside the exercise name and lifetime completion count.
+Core completion is tracked separately. `verify` alone records nothing and
+omits this field.
+
 The frontend sends captured keys and a taint flag to `praxis complete`.
 Verified results are persisted; unverified runs write nothing.
 
