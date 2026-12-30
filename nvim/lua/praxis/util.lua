@@ -90,6 +90,33 @@ function M.json(args)
   return data
 end
 
+-- Reject the entire list before any row becomes actionable.
+function M.items(args)
+  local items, problem = M.json(args)
+  if not items then
+    return nil, problem
+  end
+  if not vim.islist(items) or #items == 0 then
+    return nil
+  end
+  local seen = {}
+  for _, item in ipairs(items) do
+    if
+      type(item) ~= "table"
+      or type(item.id) ~= "string"
+      or not item.id:match("^[%w_]+$")
+      or seen[item.id]
+      or type(item.name) ~= "string"
+      or not item.name:find("%S")
+      or item.name:find("%c")
+    then
+      return nil
+    end
+    seen[item.id] = true
+  end
+  return items
+end
+
 function M.status()
   local data, problem = M.json({ "status", "--json" })
   if not data then

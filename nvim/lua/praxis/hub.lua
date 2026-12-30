@@ -2,17 +2,8 @@ local M = {}
 local ui = require("praxis.ui")
 local util = require("praxis.util")
 
-local function back()
-  util.continue("")
-end
-
-local function page(title, lines)
-  local buf = ui.show(title, lines, false)
-  vim.keymap.set("n", "q", back, { buffer = buf, silent = true, nowait = true })
-end
-
 local function help(target)
-  page("Praxis Help", {
+  ui.page("Praxis Help", {
     "Practice help               [q] Back",
     "",
     "Solve each Core lesson once to finish onboarding.",
@@ -75,8 +66,7 @@ function M.open(status)
     table.insert(lines, ("Unseen: %d   Learning: %d"):format(m.Unseen, m.Learning))
     table.insert(lines, ("Practiced: %d   Experienced: %d"):format(m.Practiced, m.Experienced))
   end
-  local buf = ui.show("Praxis", lines, false)
-  local opts = { buffer = buf, silent = true, nowait = true }
+  local opts = ui.page("Praxis", lines, util.return_to_previous)
   local function map(key, fn)
     vim.keymap.set("n", key, fn, opts)
   end
@@ -103,7 +93,6 @@ function M.open(status)
   map("h", function()
     help(status.practice_target)
   end)
-  map("q", util.return_to_previous)
 end
 
 return M

@@ -3,33 +3,12 @@ local ui = require("praxis.ui")
 local util = require("praxis.util")
 
 local function page(lines)
-  local buf = ui.show("Praxis Round", lines, false)
-  local opts = { buffer = buf, nowait = true, silent = true }
-  vim.keymap.set("n", "q", function()
-    util.continue("")
-  end, opts)
-  return opts
+  return ui.page("Praxis Round", lines)
 end
 
 local function preview(seed, count)
-  local items, problem = util.json({ "round", seed, "--count", count, "--json" })
-  local seen = {}
-  if items and vim.islist(items) and #items == tonumber(count) then
-    for _, item in ipairs(items) do
-      if
-        type(item) ~= "table"
-        or type(item.id) ~= "string"
-        or not item.id:match("^[%w_]+$")
-        or seen[item.id]
-        or type(item.name) ~= "string"
-        or item.name == ""
-        or item.name:find("%c")
-      then
-        return page({ "Invalid round response.", "[q] Back" })
-      end
-      seen[item.id] = true
-    end
-  else
+  local items, problem = util.items({ "round", seed, "--count", count, "--json" })
+  if not items or #items ~= tonumber(count) then
     return page({ problem or "Invalid round response.", "[q] Back" })
   end
   local function show(index)

@@ -31,21 +31,15 @@ local function render(items, problem, query, selected, view)
   if query ~= "" then
     table.insert(lines, "Filter: " .. query)
   end
-  local valid = items and vim.islist(items) and #items > 0
+  local valid = items ~= nil
   local count = 0
-  local ids, seen = {}, {}
+  local ids = {}
   local previous, first, current
   if valid then
     for _, item in ipairs(items) do
-      local group = type(item) == "table" and (item.layer == "Tutorial" and item.tier or item.layer)
+      local group = item.layer == "Tutorial" and item.tier or item.layer
       if
         not headings[group]
-        or type(item.id) ~= "string"
-        or not item.id:match("^[%w_]+$")
-        or seen[item.id]
-        or type(item.name) ~= "string"
-        or item.name == ""
-        or item.name:find("%c")
         or type(item.concept) ~= "string"
         or type(item.stage) ~= "string"
         or type(item.tier) ~= "string"
@@ -54,7 +48,6 @@ local function render(items, problem, query, selected, view)
         valid = false
         break
       end
-      seen[item.id] = true
       if matches(item, group, query) then
         count = count + 1
         if group ~= previous then
@@ -78,11 +71,8 @@ local function render(items, problem, query, selected, view)
   else
     lines[1] = ("Praxis Catalog  %d/%d"):format(count, #items)
   end
-  local buf = ui.show("Praxis Catalog", lines, false)
-  local opts = { buffer = buf, silent = true, nowait = true }
-  vim.keymap.set("n", "q", function()
-    util.continue("")
-  end, opts)
+  local opts = ui.page("Praxis Catalog", lines)
+  local buf = opts.buffer
   if not valid then
     return
   end
@@ -140,7 +130,7 @@ local function render(items, problem, query, selected, view)
 end
 
 function M.open(selected, view, query)
-  local items, problem = util.json({ "catalog", "--progress" })
+  local items, problem = util.items({ "catalog", "--progress" })
   render(items, problem, query or "", selected, view)
 end
 

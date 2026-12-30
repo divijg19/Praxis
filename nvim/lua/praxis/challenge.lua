@@ -9,8 +9,8 @@ function M.open(id, on_back, on_continue)
   if not desc then
     ui.recovery(problem or "Could not load the challenge.", {
       "",
-      util.exit_label(),
-    })
+      on_back and "[q] Back." or util.exit_label(),
+    }, on_back)
     return
   end
 
