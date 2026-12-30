@@ -52,7 +52,9 @@ Core Tutorial is the minimal set of challenges required for learner independence
   operations composed in Training and Trials. Published catalog order is
   append-only; it does not guarantee that each prerequisite appears first.
 
-The contrast between Core and Optional Tutorial is a tier, not a separate mode. Optional challenges teach additional concepts without blocking progression.
+Core and Additional Lessons are Tutorial tiers. Core alone determines
+onboarding completion. Both tiers count toward the suggested route and full
+curriculum completion. No tier restricts direct access to another exercise.
 
 ---
 

@@ -430,16 +430,12 @@ func MasteryTier(s Stats) string {
 	}
 }
 
-func MasteryDistribution(p Progress, totalChallenges int) map[string]int {
-	unseen := totalChallenges - len(p.Entries)
-	if unseen < 0 {
-		unseen = 0
-	}
+func MasteryDistribution(p Progress, ids []string) map[string]int {
 	dist := map[string]int{
-		"Unseen": unseen, "Learning": 0, "Practiced": 0, "Experienced": 0,
+		"Unseen": 0, "Learning": 0, "Practiced": 0, "Experienced": 0,
 	}
-	for _, s := range p.Entries {
-		dist[MasteryTier(s)]++
+	for _, id := range ids {
+		dist[MasteryTier(p.Entries[id])]++
 	}
 	return dist
 }
