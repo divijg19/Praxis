@@ -34,6 +34,11 @@ function M.show(opts)
 
   close_orphans()
 
+  if vim.fn.has("nvim-0.13") ~= 1 then
+    require("praxis.ui").recovery("Praxis requires Neovim 0.13 or newer.", { util.exit_label() })
+    return
+  end
+
   if not M.available() then
     require("praxis.ui").recovery("Praxis isn't installed.", {
       "Install or build Praxis, then run :praxis again.",

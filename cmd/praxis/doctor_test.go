@@ -29,3 +29,14 @@ func TestInstallation(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestFrontendProtocol(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv("PRAXIS_PROTOCOL", "999")
+	if out, code := runPraxis(t, "start", "grid_rush"); code != 1 || !strings.Contains(out, "Update") {
+		t.Fatal(out)
+	}
+	if _, err := os.Stat(stats.ProgressPath()); !os.IsNotExist(err) {
+		t.Fatal("incompatible request wrote progress")
+	}
+}

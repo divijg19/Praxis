@@ -93,6 +93,10 @@ PRAXIS_DEV=1 nvim --headless -u NONE -l tools/journey/journey.lua
 
 ## Verification
 
+Linux amd64 CI runs Go tests and integration journeys with the Go version
+in `go.mod` and Neovim 0.13.0. The full gate runs with stable Go and stable
+Neovim. Other OS/architecture combinations are unverified.
+
 ```bash
 go run ./tools/verify
 ```

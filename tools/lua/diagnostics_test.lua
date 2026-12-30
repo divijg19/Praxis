@@ -33,6 +33,13 @@ local function result(code, stdout, stderr)
 end
 result(0, '{"valid":true}', "unexpected warning")
 check("stderr separated", util.json({ "test" }).valid)
+for _, response in ipairs({ '{"protocol":2}', "{}" }) do
+  result(0, response, "")
+  for _, request in ipairs({ { "status", "--json" }, { "describe", "grid_rush" } }) do
+    local data, problem = util.json(request)
+    check("reject incompatible " .. request[1], not data and problem:find("Incompatible"))
+  end
+end
 for code, expected in pairs({ locked = "busy", permission = "permissions" }) do
   result(1, "invalid", vim.json.encode({ code = code, message = "details" }))
   local data, problem = util.json({ "test" })

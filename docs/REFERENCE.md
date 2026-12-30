@@ -536,6 +536,12 @@ movement lessons. Back from practice refreshes progress and keeps the filter.
 
 ## Integrity Guarantees
 
+The frontend expects protocol 1 in `status --json` and `describe`. It sends
+`PRAXIS_PROTOCOL=1` with CLI requests so a newer binary can reject unsupported
+clients before writing progress. This contract is separate from the progress
+format. Install binary and plugin together; older clients without protocol
+negotiation cannot detect all mismatches.
+
 Practice records typed Vim input for independent replay. Counts, arrows,
 search, Escape, Backspace and undo are supported. Ctrl-R is excluded because
 it can also access registers in other modes. Mappings,

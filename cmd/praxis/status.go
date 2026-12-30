@@ -24,6 +24,7 @@ type counts struct {
 }
 
 type snapshot struct {
+	Protocol   int `json:"protocol"`
 	Onboarding struct {
 		counts
 		Complete bool `json:"complete"`
@@ -39,6 +40,7 @@ type snapshot struct {
 func practiceStatus(p stats.Progress) snapshot {
 	ids := content.IDs()
 	var s snapshot
+	s.Protocol = frontendProtocol
 	s.PracticeTarget = stats.PracticeTarget
 	s.Onboarding.Completed, s.Onboarding.Total = tutorialProgress(p)
 	s.Onboarding.Complete = s.Onboarding.Completed == s.Onboarding.Total
