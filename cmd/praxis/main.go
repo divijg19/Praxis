@@ -80,7 +80,12 @@ func devOnly() {
 	}
 }
 
+const frontendProtocol = 1
+
 func main() {
+	if expected := os.Getenv("PRAXIS_PROTOCOL"); expected != "" && expected != fmt.Sprint(frontendProtocol) {
+		fail("protocol", "Update the Praxis binary and plugin together.")
+	}
 	if err := content.ValidateAll(); err != nil {
 		fmt.Fprintln(os.Stderr, "praxis: invalid challenge catalog:", err)
 		os.Exit(1)
@@ -290,7 +295,10 @@ func describe(id string) {
 	if !ok {
 		unknown(id)
 	}
-	if err := json.NewEncoder(os.Stdout).Encode(d); err != nil {
+	if err := json.NewEncoder(os.Stdout).Encode(struct {
+		content.Description
+		Protocol int `json:"protocol"`
+	}{d, frontendProtocol}); err != nil {
 		fmt.Fprintln(os.Stderr, "describe failed:", err)
 		os.Exit(1)
 	}

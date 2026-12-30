@@ -9,6 +9,24 @@ on:
         default: true
 
 jobs:
+  minimum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.13.0
+      - run: |
+          go version
+          nvim --version
+          go test ./...
+          go run ./tools/verify --suite=integration
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15

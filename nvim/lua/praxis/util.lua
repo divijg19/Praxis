@@ -47,12 +47,13 @@ local guidance = {
 
 local malformed = "Praxis returned an invalid response. Check the binary and plugin versions."
 
+local protocol = 1
 local function request(args, input)
   local ok, result = pcall(function()
     return vim
       .system(vim.list_extend({ M.bin() }, args), {
         stdin = input,
-        env = { PRAXIS_ERRORS = "json" },
+        env = { PRAXIS_ERRORS = "json", PRAXIS_PROTOCOL = tostring(protocol) },
         text = true,
       })
       :wait(35000)
@@ -82,6 +83,9 @@ function M.json(args)
   local ok, data = pcall(vim.json.decode, raw)
   if not ok or type(data) ~= "table" then
     return nil, malformed
+  end
+  if (args[1] == "status" or args[1] == "describe") and data.protocol ~= protocol then
+    return nil, "Incompatible Praxis versions. Update the binary and plugin together."
   end
   return data
 end
