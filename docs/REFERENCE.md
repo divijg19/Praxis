@@ -513,6 +513,12 @@ blank lines. Counts and native search work. Enter opens the selected ID;
 Help and practice show your configured leader (`Spc` means Space).
 `[x]` means at least one verified completion. Browsing never starts an attempt.
 
+Use `f` to filter the current snapshot and `c` to clear it. Space-separated
+terms must all match. Search names, IDs, layers, tiers, stages and concepts
+as literal text, add `done` or `todo`, or use `=diw` for an exact case-sensitive
+concept. For example, `tutorial core movement todo` finds unsolved Core
+movement lessons. Back from practice refreshes progress and keeps the filter.
+
 ### Design Principles
 
 - **Hub is for orientation.** You visit it when you need context (starting Praxis, returning after a break, wondering where you are).
