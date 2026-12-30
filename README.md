@@ -7,7 +7,26 @@ Praxis teaches Vim through short, self-contained challenges: Tutorials, Training
 The Go binary includes the standalone Lua frontend. The Neovim plugin is
 optional for practice inside your existing editor. These instructions
 use a POSIX shell, Go 1.27.4 or newer, and Neovim 0.13 (tested on Linux).
-Install the binary from a checkout:
+
+**Linux amd64 package:** download the matching `praxis-vX.Y.Z` artifact
+from the tag's successful Release workflow on GitHub Actions. Unzip it into
+an empty directory. With Neovim installed, run these commands there:
+
+```bash
+sha256sum -c *.tar.gz.sha256
+tar -xzf *.tar.gz
+cd praxis-*-linux-amd64
+mkdir -p "$HOME/.local/bin"
+install -m 755 praxis "$HOME/.local/bin/praxis"
+export PATH="$HOME/.local/bin:$PATH"
+praxis doctor
+```
+
+Stop if checksum verification fails. The package needs neither Go nor XMake.
+Keep the extracted directory if using the optional `nvim` plugin below.
+Upgrade both from the same archive and restart Neovim.
+
+**From source:** install the binary from a checkout:
 
 ```bash
 git clone https://github.com/divijg19/Praxis.git
