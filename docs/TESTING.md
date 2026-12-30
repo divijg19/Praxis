@@ -179,6 +179,18 @@ plugin before uploading the tarball and SHA-256 checksum as an Actions artifact.
 
 ## Release Procedure
 
+For optional performance measurements run `xmake bench`, or individually:
+
+- `xmake bench-cli`: `go test ./cmd/praxis -run='^$' -bench=. -benchmem -benchtime=500ms`
+- `xmake bench-frontend`: `go run ./tools/verify --suite=bench`
+
+The frontend harness takes ten samples per action with temporary progress.
+Startup measures a real terminal through visible home controls. Other actions
+measure headless plugin calls, including synchronous CLI requests. Request
+counts include only the driver's `vim.system` calls, excluding child processes.
+CLI process allocations exclude child memory. Compare repeated runs on the
+same machine; wall-clock timings are excluded from certification.
+
 1. **Verify**: run `go run ./tools/verify`. It runs build, lint, format, vet, tests, replay, and journey. All checks must pass.
 2. **Build**: run `go build ./...` so all packages compile.
 3. **Documentation**: if content changed, update the relevant doc under `docs/` (the challenge catalog is available at runtime via `praxis catalog`).
