@@ -1,0 +1,31 @@
+package main
+
+import (
+	"github.com/divijg19/Praxis/internal/stats"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestInstallation(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	if out, code := runPraxis(t, "version"); code != 0 || !strings.HasPrefix(out, "Praxis ") {
+		t.Fatal(out)
+	}
+	if out, code := runPraxis(t, "doctor"); code != 0 || !strings.Contains(out, "Interactive terminal: false") {
+		t.Fatal(out)
+	}
+	if _, err := os.Stat(stats.ProgressPath()); !os.IsNotExist(err) {
+		t.Fatal("created progress")
+	}
+	if err := os.Mkdir(stats.ProgressPath(), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := runPraxis(t, "doctor"); code != 1 || !strings.Contains(out, "regular file") {
+		t.Fatal(out)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if out, code := runPraxis(t, "doctor"); code != 1 || !strings.Contains(out, "Neovim") {
+		t.Fatal(out)
+	}
+}
