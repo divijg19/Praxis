@@ -96,6 +96,16 @@ func main() {
 		return
 	}
 	switch os.Args[1] {
+	case "version", "doctor":
+		if len(os.Args) != 2 {
+			usage("praxis " + os.Args[1])
+		}
+		fmt.Println(buildVersion())
+		if os.Args[1] == "doctor" {
+			if err := doctor(); err != nil {
+				fail("doctor", err.Error())
+			}
+		}
 	case "play":
 		var id string
 		if len(os.Args) == 3 {
@@ -255,6 +265,8 @@ func help() {
 	banner()
 	fmt.Println()
 	fmt.Println("Start:")
+	fmt.Println("  praxis version")
+	fmt.Println("  praxis doctor")
 	fmt.Println("  praxis play [id]")
 	fmt.Println("  praxis next")
 	fmt.Println("  praxis start <id>")

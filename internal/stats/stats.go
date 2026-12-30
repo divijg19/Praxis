@@ -67,7 +67,8 @@ type Progress struct {
 	RevealedHints map[string]int   `json:"revealed_hints,omitempty"`
 }
 
-func path() string {
+// ProgressPath returns the same local file used for reads and transactions.
+func ProgressPath() string {
 	xdg := os.Getenv("XDG_DATA_HOME")
 	if xdg == "" {
 		home, _ := os.UserHomeDir()
@@ -75,6 +76,8 @@ func path() string {
 	}
 	return filepath.Join(xdg, "praxis", "progress.json")
 }
+
+func path() string { return ProgressPath() }
 
 // Queue local writers instead of waking every goroutine on each lock retry.
 var writers = make(chan struct{}, 1)

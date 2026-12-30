@@ -15,8 +15,14 @@ cd Praxis
 go install ./cmd/praxis
 bin=$(go env GOBIN)
 export PATH="${bin:-$(go env GOPATH)/bin}:$PATH"
-praxis help
+praxis version
+praxis doctor
+praxis play
 ```
+
+`doctor` may create the progress directory and removes its temporary write
+probe. It leaves existing progress unchanged. A redirected terminal is
+reported for information; `play` needs interactive input and output.
 
 Make that `PATH` change persistent in your shell profile if needed. Run
 `praxis` in a terminal to start. To install the optional plugin, use the same
