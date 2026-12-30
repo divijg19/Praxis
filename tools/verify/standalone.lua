@@ -166,6 +166,11 @@ end
 for _, plugin in ipairs({ false, true }) do
   session({ "play" }, {
     { "", "So far:" },
+    { "m", "Round seed:" },
+    { "morning\r", "Exercises (" },
+    { "2\r", "Put a Line Above" },
+    { "", "Repeat Choice Trial" },
+    { "q", "So far:" },
     { ":set laststatus=2 statusline=width=%{&columns}\r", "width=40", width = 40 },
     { "h", "Practice help" },
     { "q", "[e] Explore" },

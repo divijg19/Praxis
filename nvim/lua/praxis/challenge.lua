@@ -3,7 +3,7 @@ local M = {}
 local util = require("praxis.util")
 local keylog = require("praxis.keylog")
 
-function M.open(id, on_back)
+function M.open(id, on_back, on_continue)
   local ui = require("praxis.ui")
   local desc, problem = util.describe(id)
   if not desc then
@@ -333,6 +333,10 @@ function M.open(id, on_back)
 
   vim.keymap.set("n", "<CR>", function()
     if state.phase == "verified" then
+      if on_continue then
+        on_continue()
+        return
+      end
       local next_lines, errors = util.systemlist({ "next" })
       if not next_lines then
         note(errors[1])
