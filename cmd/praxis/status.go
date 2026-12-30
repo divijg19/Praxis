@@ -45,7 +45,7 @@ func practiceStatus(p stats.Progress) snapshot {
 	s.Onboarding.Completed, s.Onboarding.Total = tutorialProgress(p)
 	s.Onboarding.Complete = s.Onboarding.Completed == s.Onboarding.Total
 	s.Catalog.Total = len(ids)
-	s.Mastery = stats.MasteryDistribution(p, len(ids))
+	s.Mastery = stats.MasteryDistribution(p, ids)
 	for _, id := range ids {
 		entry := p.Entries[id]
 		if entry.Completions > 0 {

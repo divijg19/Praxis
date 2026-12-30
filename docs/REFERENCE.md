@@ -462,7 +462,10 @@ Derived from `Completions`:
 
 `NextChallenge()` returns the first curriculum-ordered challenge whose Completions ≤ 2 (Unseen or Learning). This means: **finish what you started**. A partially-practiced Learning challenge will be recommended before a new Unseen challenge.
 
-`RecommendedReview()` returns the oldest Practiced challenge by LastPlayed date, falling back to the oldest Experienced if no Practiced challenges exist. Practiced challenges are preferred because they are more likely to benefit from review than deeply-ingrained Experienced ones.
+`RecommendedReview()` selects the oldest dated Practiced challenge by
+LastPlayed, falling back to the oldest dated Experienced challenge. Ties
+follow catalog order. Mastery counts cover registered IDs only; unrelated
+entries in historical progress are preserved.
 
 ## Reflection (Internal)
 

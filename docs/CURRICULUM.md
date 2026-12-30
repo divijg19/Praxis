@@ -74,7 +74,7 @@ Praxis distinguishes three milestones so the learner is never confused about
 where they stand:
 
 - **Tutorial Complete**: Core onboarding is finished. You are now independent.
-  This is the only milestone the system announces as "complete."
+  This milestone is separate from completing the whole curriculum.
 - **Practice Ongoing**: Training and Trials never truly finish. Fluency is a
   process, not a checkbox.
 - **Curriculum Complete**: every exercise has been completed three times.
@@ -146,8 +146,10 @@ separate product.
   Completing Core finishes Tutorial. Inside-word delete is mandatory because
   Training and Trial compose it.
 - **Additional Lessons**: every other Tutorial challenge (internally
-  `optional`). It teaches, but never blocks progression. The learner explores
-  it from the Catalog when curious. See §2 for why it exists.
+  `optional`). These lessons do not count toward Core onboarding or restrict
+  access. They do occur in the suggested route: Continue selects the first
+  exercise in published order with fewer than three solves, including an
+  Additional Lesson even when Core is unfinished. Explore allows any order.
 
 A challenge's tier is derived from `coreTutorials` in
 `internal/content/curriculum.go`; it is not a stored metadata field.
