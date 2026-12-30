@@ -20,8 +20,17 @@ local cases = {
   malformed = "{",
   incomplete = '{"verified":true}',
 }
-for field, value in pairs({ verified = 1, keys = 0, par = "1", marks = 4, hint_cost = -1, completions = 1.5 }) do
-  local result = { verified = true, keys = 7, par = 7, marks = 3, hint_cost = 0, completions = 1 }
+for field, value in pairs({
+  verified = 1,
+  keys = 0,
+  par = "1",
+  marks = 4,
+  hint_cost = -1,
+  completions = 1.5,
+  remaining = -1,
+}) do
+  local result =
+    { verified = true, keys = 7, par = 7, marks = 3, hint_cost = 0, completions = 1, remaining = 2 }
   result[field] = value
   cases[field] = vim.fn.json_encode(result)
   result[field] = nil

@@ -266,9 +266,9 @@ func help() {
 	fmt.Println("  praxis round <seed> [--count N] [--json]")
 	fmt.Println()
 	fmt.Println("Track:")
-	fmt.Println("  praxis status [--json]")
-	fmt.Println("  praxis stats")
-	fmt.Println("  praxis report [--json]")
+	fmt.Println("  praxis status [--json]       Next exercise and Core progress")
+	fmt.Println("  praxis stats [id|--json]     Practice totals and individual exercises")
+	fmt.Println("  praxis report [--json]       Private verified run history")
 	fmt.Println("  " + catalogUsage)
 	fmt.Println("  praxis reset")
 }
@@ -453,6 +453,7 @@ func complete(id string, write bool, attempt string) {
 		Par         int    `json:"par"`
 		Marks       int    `json:"marks"`
 		Completions int    `json:"completions"`
+		Remaining   *int   `json:"remaining,omitempty"`
 	}{
 		Verified: result.Verified, Reason: result.Reason, Keys: result.Keys,
 		Edits: result.Edits, Par: result.Par,
@@ -477,6 +478,8 @@ func complete(id string, write bool, attempt string) {
 			if err == nil {
 				out.Marks = marks
 				out.Completions = s.Completions
+				remaining := max(0, stats.PracticeTarget-s.Completions)
+				out.Remaining = &remaining
 				out.HintCost = hintCost
 			}
 			return err
