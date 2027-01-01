@@ -32,7 +32,7 @@ An existing installation opens a management menu instead: check for updates, cha
 ### Unattended and lifecycle options
 
 ```bash
-sh install.sh --both --yes --version v0.4.47
+sh install.sh --both --yes --version v0.5.0
 sh install.sh --standalone --yes --bin-dir "$HOME/.local/bin"
 sh install.sh --plugin --yes
 sh install.sh --engine-only --yes
@@ -63,7 +63,7 @@ Unattended installs require an explicit mode or lifecycle operation with `--yes`
 | Versions | `<runtime>/versions/vX.Y.Z.<transaction>` | fixed inside runtime |
 | Launcher | `${XDG_BIN_HOME:-$HOME/.local/bin}/praxis` | `--bin-dir` |
 | Plugin | `<Neovim data>/site/pack/praxis/start/praxis` | `--plugin-dir` |
-| Progress | `${XDG_DATA_HOME:-$HOME/.local/share}/praxis` | fixed XDG data location |
+| Progress | `${XDG_DATA_HOME:-$HOME/.local/share}/praxis/v0.5` | fixed XDG data location |
 
 Each version directory carries a `.praxis-managed` record containing the version, mode, launcher and package paths. The `current` link changes atomically only after checksum, archive, binary, help-tag and plugin verification succeed. `--uninstall` trusts only recorded destinations and links that point at the managed runtime. Existing foreign files and other native Praxis packages are refused rather than replaced. A lock prevents concurrent installers.
 
@@ -141,4 +141,4 @@ praxis play
 
 Update with the installer (`sh install.sh --update --yes` or the interactive menu), then restart Neovim. `--repair` restores missing or outdated managed links and files for the recorded version. `--uninstall --yes` removes the launcher, native package link and runtime directory while leaving `$XDG_DATA_HOME/praxis` untouched. To remove a manual plugin-manager install, remove that plugin spec or runtimepath entry; remove only links you created. Progress can be erased explicitly with `praxis reset`.
 
-Upgrading from v0.3.x does not migrate progress. Back up old progress before `praxis reset`; reset deletes both the progress file and any recovery copy.
+Version 0.5 starts with a fresh record. Earlier files remain untouched. Reset removes the current progress file and its recovery copy.

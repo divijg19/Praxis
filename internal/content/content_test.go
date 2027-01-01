@@ -5,59 +5,7 @@ import (
 	"testing"
 )
 
-var stableChallengeIDs = []string{
-	"grid_rush",
-	"find_hunter",
-	"word_hunter",
-	"line_hunter",
-	"paren_hunter",
-	"sentence_hunter",
-	"slash_hunter",
-	"question_hunter",
-	"repeat_hunter",
-	"inner_paren_hunter",
-	"around_paren_hunter",
-	"inner_quote_hunter",
-	"around_quote_hunter",
-	"paragraph_hunter",
-	"delete_character_hunter",
-	"replace_character_hunter",
-	"toggle_case_hunter",
-	"delete_word_hunter",
-	"change_word_hunter",
-	"utf8_cursor_hunter",
-	"delete_line_hunter",
-	"delete_to_end_hunter",
-	"delete_inner_word_hunter",
-	"delete_around_word_hunter",
-	"delete_inner_paren_hunter",
-	"delete_around_paren_hunter",
-	"delete_inner_quote_hunter",
-	"delete_around_quote_hunter",
-	"change_inner_paren_hunter",
-	"change_inner_quote_hunter",
-	"yank_line_hunter",
-	"word_register_hunter",
-	"register_replace_hunter",
-	"find_diw_combo",
-	"find_daw_combo",
-	"find_di_paren_combo",
-	"find_ca_quote_combo",
-	"find_ciw_combo",
-	"dw_dot_combo",
-	"ciw_dot_combo",
-	"yank_paste_combo",
-	"dd_paste_combo",
-	"dd_paste_before_combo",
-	"trial_find_delete",
-	"trial_find_change",
-	"trial_dot_repeat",
-	"trial_delete_choice",
-	"trial_repeat_choice",
-	"repeat_change_hunter",
-	"put_before_hunter",
-	"change_around_quote_hunter",
-}
+var stableChallengeIDs = []string{"grid_rush", "utf8_cursor_hunter", "find_hunter", "word_hunter", "line_hunter", "slash_hunter", "question_hunter", "repeat_hunter", "paren_hunter", "sentence_hunter", "inner_paren_hunter", "around_paren_hunter", "inner_quote_hunter", "around_quote_hunter", "paragraph_hunter", "delete_character_hunter", "replace_character_hunter", "toggle_case_hunter", "delete_word_hunter", "change_word_hunter", "delete_line_hunter", "delete_to_end_hunter", "repeat_change_hunter", "find_ciw_combo", "dw_dot_combo", "ciw_dot_combo", "trial_filename", "trial_jobs", "trial_services", "delete_inner_word_hunter", "delete_around_word_hunter", "delete_inner_paren_hunter", "delete_around_paren_hunter", "delete_inner_quote_hunter", "delete_around_quote_hunter", "change_inner_paren_hunter", "change_inner_quote_hunter", "change_around_quote_hunter", "find_diw_combo", "find_daw_combo", "find_di_paren_combo", "find_ca_quote_combo", "trial_log_field", "trial_status", "trial_title", "trial_config_value", "trial_csv_field", "trial_argument_clear", "trial_heading_cleanup", "yank_line_hunter", "word_register_hunter", "register_replace_hunter", "put_before_hunter", "yank_paste_combo", "dd_paste_combo", "dd_paste_before_combo", "trial_setup_order", "trial_mirror_timeout", "trial_log_order", "trial_preserve_original", "trial_pipeline_reorder"}
 
 func TestUniqueChallengeIDs(t *testing.T) {
 	seen := make(map[string]bool)
@@ -102,20 +50,10 @@ func TestChallengeNamesUnique(t *testing.T) {
 	}
 }
 
-func TestBufferChallengeLayout(t *testing.T) {
+func TestDocumentOnly(t *testing.T) {
 	for _, c := range All() {
-		if c.Verify != "buffer" && c.Verify != "composite" {
-			continue
-		}
-		if len(c.Content) < 3 {
-			t.Errorf("buffer-like challenge %s has fewer than 3 content lines", c.ID)
-			continue
-		}
-		if c.Content[1] != "" {
-			t.Errorf("buffer-like challenge %s content[1] is not blank", c.ID)
-		}
-		if len(c.Result) > 0 && c.Result[0] != c.Content[0] {
-			t.Errorf("buffer-like challenge %s result[0] != content[0]", c.ID)
+		if c.Goal == "" || c.Outcome == "" || c.Content[0] == c.Goal || c.Content[0] == c.Guidance || (c.Layer == "Trial") != (c.Guidance == "") {
+			t.Error(c.ID)
 		}
 	}
 }
@@ -213,7 +151,7 @@ func TestCurriculumLayersPopulated(t *testing.T) {
 
 func TestContentResultLineCountReasonable(t *testing.T) {
 	for _, c := range All() {
-		if c.Verify != "buffer" && c.Verify != "composite" {
+		if c.Verify != "buffer" {
 			continue
 		}
 		n := len(c.Result)

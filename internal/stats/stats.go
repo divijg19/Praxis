@@ -1,17 +1,21 @@
 // Package stats owns progress persistence and all derived progress facts.
-// v0.4.x uses one canonical, strict schema: no legacy readers, no migrations.
+// The v0.5 store is independent of all earlier practice data.
 package stats
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
+	"github.com/divijg19/Praxis/internal/content"
 	"github.com/divijg19/Praxis/internal/score"
 	"github.com/gofrs/flock"
 )
@@ -26,7 +30,7 @@ var (
 )
 
 const (
-	currentFormat = 1
+	currentFormat = 2
 	maxEvents     = 2000
 
 	lockTimeout   = 2 * time.Second
@@ -40,7 +44,6 @@ type Stats struct {
 	Starts      int    `json:"starts"`
 	Completions int    `json:"completions"`
 	BestKeys    int    `json:"best_keys"`
-	BestEdits   int    `json:"best_edits"`
 	BestMarks   int    `json:"best_marks"`
 	LastPlayed  string `json:"last_played"`
 }
@@ -53,9 +56,9 @@ type Event struct {
 	Par      int    `json:"par"`
 	HintCost int    `json:"hint_cost,omitempty"`
 	Marks    int    `json:"marks"`
-	Edits    int    `json:"edits"`
-	Seed     string `json:"seed,omitempty"`
-	Verified bool   `json:"verified"`
+	Attempt  string `json:"attempt,omitempty"`
+	Ordinal  int    `json:"ordinal"`
+	Verified bool   `json:"-"`
 }
 
 // Progress is the single on-disk document.
@@ -74,7 +77,7 @@ func ProgressPath() string {
 		home, _ := os.UserHomeDir()
 		xdg = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(xdg, "praxis", "progress.json")
+	return filepath.Join(xdg, "praxis", "v0.5", "progress.json")
 }
 
 // Queue local writers instead of waking every goroutine on each lock retry.
@@ -82,7 +85,7 @@ var writers = make(chan struct{}, 1)
 
 func acquireLock() (func(), error) {
 	lock := ProgressPath() + ".flock"
-	if err := os.MkdirAll(filepath.Dir(lock), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(lock), 0o700); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), lockTimeout)
@@ -115,38 +118,94 @@ func empty() Progress {
 
 func decodeProgress(data []byte) (Progress, error) {
 	var p Progress
-	if err := json.Unmarshal(data, &p); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&p); err != nil {
 		return empty(), fmt.Errorf("%w: %v", ErrCorrupt, err)
+	}
+	if decoder.Decode(new(any)) != io.EOF {
+		return empty(), ErrCorrupt
 	}
 	if p.Format != currentFormat {
 		return empty(), fmt.Errorf("%w %d (supported: %d)", ErrUnsupported, p.Format, currentFormat)
 	}
-	if p.Entries == nil {
-		p.Entries = make(map[string]Stats)
-	}
+
 	if err := validate(p); err != nil {
 		return empty(), err
 	}
 	return p, nil
 }
 
+var tokenPattern = regexp.MustCompile("^[A-Z2-7]{26}$")
+
+func Receipt(p Progress, id, token string) (Event, bool) {
+	if token != "" {
+		for i := len(p.Events) - 1; i >= 0; i-- {
+			e := p.Events[i]
+			if e.ID == id && e.Attempt == token {
+				return e, true
+			}
+		}
+	}
+	return Event{}, false
+}
+
 func validate(p Progress) error {
 	if p.EventsTrimmed < 0 {
 		return fmt.Errorf("%w: negative trimmed event count", ErrInvalidStats)
 	}
+	if p.Entries == nil || len(p.Events) > maxEvents {
+		return ErrInvalidStats
+	}
+	total := 0
 	for id, s := range p.Entries {
-		if s.Starts < 0 || s.Completions < 0 || s.BestKeys < 0 || s.BestEdits < 0 || s.BestMarks < 0 {
-			return fmt.Errorf("%w: challenge %q has negative values", ErrInvalidStats, id)
+		if s.Starts < 0 || s.Completions < 0 {
+			return fmt.Errorf("%w: negative counters", ErrInvalidStats)
+		}
+		if !content.Exists(id) || s.Completions > s.Starts || s.Starts > 1<<40 || s.BestMarks < 0 || s.BestMarks > 3 || s.BestKeys < 0 || s.BestKeys > 10000 {
+			return ErrInvalidStats
+		}
+		if s.Attempt != "" && (!tokenPattern.MatchString(s.Attempt) || s.Starts <= s.Completions) {
+			return ErrInvalidStats
+		}
+		if s.Completions > 0 {
+			if _, err := time.Parse(time.RFC3339Nano, s.LastPlayed); err != nil || s.BestKeys == 0 || s.BestMarks == 0 {
+				return ErrInvalidStats
+			}
+		} else if s.LastPlayed != "" || s.BestMarks != 0 || s.BestKeys != 0 {
+			return ErrInvalidStats
+		}
+		total += s.Completions
+	}
+	if total-len(p.Events) != p.EventsTrimmed {
+		return ErrInvalidStats
+	}
+	for id, n := range p.RevealedHints {
+		if n < 1 || n > content.HintCount(id) || p.Entries[id].Attempt == "" {
+			return ErrInvalidStats
 		}
 	}
-	for _, level := range p.RevealedHints {
-		if level < 0 {
-			return fmt.Errorf("%w: negative revealed hint level", ErrInvalidStats)
-		}
-	}
+	receipts := make(map[string]bool, len(p.Events))
+	last := map[string]int{}
 	for _, e := range p.Events {
-		if !e.Verified || e.Keys <= 0 || e.Marks < 1 || e.Marks > 3 || e.HintCost < 0 {
-			return fmt.Errorf("%w: invalid completion event", ErrInvalidStats)
+		s := p.Entries[e.ID]
+		if e.Ordinal < 1 || e.Ordinal > s.Completions || e.Keys < s.BestKeys || e.Keys > 10000 || e.Par != content.ParFor(e.ID) || e.HintCost < 0 || e.HintCost > content.HintCostThrough(e.ID, 3) || e.Marks != score.Marks(e.Keys, e.Par, e.HintCost) || e.Marks > s.BestMarks {
+			return ErrInvalidStats
+		}
+		if n := last[e.ID]; n > 0 && e.Ordinal != n+1 {
+			return ErrInvalidStats
+		}
+		last[e.ID] = e.Ordinal
+		if e.Attempt != "" {
+			if receipts[e.Attempt] || !tokenPattern.MatchString(e.Attempt) || s.Attempt == e.Attempt {
+				return ErrInvalidStats
+			}
+			receipts[e.Attempt] = true
+		}
+	}
+	for id, n := range last {
+		if p.Entries[id].Completions != n {
+			return ErrInvalidStats
 		}
 	}
 	return nil
@@ -223,10 +282,10 @@ func save(p Progress) error {
 	}
 	p.Format = currentFormat
 	dir := filepath.Dir(ProgressPath())
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(p, "", "  ")
+	data, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
@@ -252,7 +311,12 @@ func save(p Progress) error {
 		_ = os.Remove(tmp.Name())
 		return err
 	}
-	return nil
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = d.Close() }()
+	return d.Sync()
 }
 
 // Mutate applies fn to progress under the inter-process lock.
@@ -319,7 +383,7 @@ func StartInteractive(p *Progress, id string) string {
 }
 
 func CheckAttempt(p Progress, id, attempt string) error {
-	if attempt != "" && p.Entries[id].Attempt != attempt {
+	if attempt == "" || p.Entries[id].Attempt != attempt {
 		return ErrSuperseded
 	}
 	return nil
@@ -355,13 +419,13 @@ func Complete(p *Progress, e Event) (Stats, int, error) {
 	}
 	s := p.Entries[e.ID]
 	s.Completions++
+	e.Attempt = s.Attempt
+	e.Ordinal = s.Completions
+	delete(p.RevealedHints, e.ID)
 	s.Attempt = ""
-	s.LastPlayed = time.Now().Format("2006-01-02")
+	s.LastPlayed = time.Now().UTC().Format(time.RFC3339Nano)
 	if s.Completions == 1 || e.Keys < s.BestKeys {
 		s.BestKeys = e.Keys
-	}
-	if s.Completions == 1 || e.Edits < s.BestEdits {
-		s.BestEdits = e.Edits
 	}
 	if e.Marks > s.BestMarks {
 		s.BestMarks = e.Marks
@@ -380,15 +444,6 @@ const (
 	learningMax    = PracticeTarget - 1
 	experiencedMin = 8
 )
-
-func NextChallenge(p Progress, curriculum []string) string {
-	for _, id := range curriculum {
-		if p.Entries[id].Completions <= learningMax {
-			return id
-		}
-	}
-	return ""
-}
 
 func RecommendedReview(p Progress, curriculum []string) string {
 	var practiced, experienced string

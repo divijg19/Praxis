@@ -44,7 +44,7 @@ Check that the plugin directory is on `runtimepath` and restart Neovim. With laz
 Run `praxis doctor` in a shell, then restart Neovim. The plugin resolves the engine in this order: `PRAXIS_BIN`, the paired engine of an installer-managed package, `<managed runtime>/current/praxis`, then `praxis` on `PATH`. For plugin-only installs or plugin-manager checkouts, run `sh install.sh --engine-only --yes` or set `PRAXIS_BIN` to an absolute executable path. Plugin-only installs intentionally create no launcher.
 
 ### `Incompatible Praxis versions` or `Update the Praxis binary and plugin together`
-The frontend expects protocol 1 and sends `PRAXIS_PROTOCOL=1`. Install the engine and plugin from the same release, using `sh install.sh --update --yes` or `--repair --yes` for managed installs. For manual installs, update both the binary and the plugin checkout.
+The frontend expects protocol 2 on every editor request. Install the engine and plugin from the same release, using `sh install.sh --update --yes` or `--repair --yes` for managed installs. For manual installs, update both the binary and the plugin checkout.
 
 ### `help praxis` fails or has no tags
 Managed installs generate `doc/tags` during installation and verification. Run `sh install.sh --repair --yes`. For a manual checkout, generate tags with `nvim --headless -u NONE -c 'helptags doc' -c 'qa!'` from the repository root.
@@ -64,10 +64,10 @@ Writers take a bounded advisory lock on `progress.json.flock`. Wait for the othe
 Opening the same exercise in another window, completing it elsewhere or resetting progress invalidates the old attempt token. Retry in the current window to start a fresh attempt.
 
 ### `Check permissions on the Praxis data directory`
-Praxis needs read and write access to `${XDG_DATA_HOME:-$HOME/.local/share}/praxis`. Fix ownership or permissions and restart. Run `praxis doctor` to identify the failure.
+Praxis needs read and write access to `${XDG_DATA_HOME:-$HOME/.local/share}/praxis/v0.5`. Fix ownership or permissions and restart. Run `praxis doctor` to identify the failure.
 
 ### Corrupt or unsupported progress
-Praxis reports the error and tries to preserve the bad file as `progress.json.corrupt` without overwriting an existing backup. Copy anything you want to keep elsewhere before recovery. `praxis reset` deletes both the progress file and the recovery copy after explicit confirmation. Progress is never migrated from v0.3.x; back it up before resetting.
+Praxis reports the error and tries to preserve the bad file as `progress.json.corrupt` without overwriting an existing backup. Copy anything you want to keep elsewhere before recovery. `praxis reset` deletes both the progress file and the recovery copy after explicit confirmation. Earlier data remains in the parent directory.
 
 ### Hints or marks look unexpected
 Hint previews are inert; only a second press reveals text and persists a rung. Revealed hints add key-equivalents to that attempt and clear on retry or new start. Marks are computed in Go from the verified key log, par and hinted cost; clients cannot supply them. Raw key logs are never persisted.

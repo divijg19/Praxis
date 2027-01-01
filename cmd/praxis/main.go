@@ -3,27 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/divijg19/Praxis/internal/content"
 )
 
-func devOnly() {
-	if os.Getenv("PRAXIS_DEV") != "1" {
-		fmt.Fprintln(os.Stderr, "praxis: development command; set PRAXIS_DEV=1")
-		os.Exit(1)
-	}
-}
-
-const frontendProtocol = 1
+const frontendProtocol = 2
 
 func main() {
 	if expected := os.Getenv("PRAXIS_PROTOCOL"); expected != "" && expected != fmt.Sprint(frontendProtocol) {
 		fail("protocol", "Update the Praxis binary and plugin together.")
-	}
-	if err := content.ValidateAll(); err != nil {
-		fmt.Fprintln(os.Stderr, "praxis: invalid challenge catalog:", err)
-		os.Exit(1)
 	}
 	if len(os.Args) < 2 {
 		if interactive() {
@@ -60,6 +48,9 @@ func main() {
 			fail("launch", err.Error())
 		}
 	case "help", "--help":
+		if len(os.Args) != 2 {
+			usage("praxis help")
+		}
 		help()
 	case "next":
 		if len(os.Args) != 2 {
@@ -83,67 +74,11 @@ func main() {
 		default:
 			usage(catalogUsage)
 		}
-	case "describe":
-		if len(os.Args) != 3 {
-			usage("praxis describe <id>")
+	case "editor":
+		if len(os.Args) != 2 {
+			usage("invalid editor request")
 		}
-		describe(os.Args[2], "")
-	case "trace":
-		devOnly()
-		if len(os.Args) != 3 {
-			usage("praxis trace <id>")
-		}
-		trace(os.Args[2])
-	case "start":
-		if len(os.Args) != 3 && (len(os.Args) != 4 || (os.Args[3] != "--attempt" && os.Args[3] != "--json")) {
-			usage("praxis start <id> [--attempt|--json]")
-		}
-		token := start(os.Args[2], len(os.Args) == 4)
-		if len(os.Args) == 4 {
-			if os.Args[3] == "--json" {
-				describe(os.Args[2], token)
-			} else {
-				fmt.Println(token)
-			}
-		}
-	case "hint":
-		if len(os.Args) < 4 {
-			usage(hintUsage)
-		}
-		var preview, structured bool
-		var attempt string
-		for _, arg := range os.Args[4:] {
-			switch {
-			case strings.HasPrefix(arg, "--attempt=") && attempt == "":
-				attempt = attemptArg(arg)
-			case arg == "--preview" && !preview:
-				preview = true
-			case arg == "--json" && !structured:
-				structured = true
-			default:
-				usage(hintUsage)
-			}
-		}
-		hint(os.Args[2], os.Args[3], preview, structured, attempt)
-	case "complete":
-		var attempt string
-		if len(os.Args) == 4 {
-			attempt = attemptArg(os.Args[3])
-		} else if len(os.Args) != 3 {
-			usage("praxis complete <id> [--attempt=<token>]")
-		}
-		complete(os.Args[2], true, attempt)
-	case "verify":
-		if len(os.Args) != 3 {
-			usage("praxis verify <id>")
-		}
-		complete(os.Args[2], false, "")
-	case "dev":
-		devOnly()
-		if len(os.Args) < 4 || os.Args[2] != "mark-complete" {
-			usage("praxis dev mark-complete <id> [count]")
-		}
-		devMarkComplete(os.Args[3])
+		editor()
 	case "reset":
 		switch len(os.Args) {
 		case 2:

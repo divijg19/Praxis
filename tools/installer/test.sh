@@ -54,7 +54,7 @@ new_home() {
 }
 
 install_cmd() {
-    env -u PRAXIS_BIN -u PRAXIS_INSTALL_DIR -u PRAXIS_CHALLENGE -u PRAXIS_DEV \
+    env -u PRAXIS_BIN -u PRAXIS_INSTALL_DIR -u PRAXIS_CHALLENGE \
         HOME="$home" \
         XDG_DATA_HOME="$home/.local/share" \
         XDG_CONFIG_HOME="$home/.config" \
@@ -152,7 +152,7 @@ echo "PASS both frontends share one runtime and one progress location"
 echo "=== install: all frontend transitions preserve progress ==="
 new_home "transitions"
 install_cmd --both --yes --version "$v0" >/dev/null
-progress="$home/.local/share/praxis/progress.json"
+progress="$home/.local/share/praxis/v0.5/progress.json"
 mkdir -p "$(dirname "$progress")"
 printf 'learner data\n' >"$progress"
 transition() {
@@ -184,7 +184,7 @@ echo "PASS all six supported frontend transitions preserved progress"
 echo "=== install: update, repair, ownership and offline uninstall ==="
 new_home "lifecycle"
 install_cmd --both --yes --version "$v0" >/dev/null
-progress="$home/.local/share/praxis/progress.json"
+progress="$home/.local/share/praxis/v0.5/progress.json"
 mkdir -p "$(dirname "$progress")"
 printf 'keep me\n' >"$progress"
 install_cmd --update --yes --version "$v1" >"$work/update.log"

@@ -2,9 +2,6 @@ package main
 
 import (
 	"fmt"
-
-	"github.com/divijg19/Praxis/internal/content"
-	"github.com/divijg19/Praxis/internal/stats"
 )
 
 func banner() {
@@ -15,8 +12,7 @@ func banner() {
 func entrypoint() {
 	banner()
 	fmt.Println()
-	p := loadOrFail()
-	id := stats.NextChallenge(p, content.IDs())
+	id := nextID()
 	fmt.Println("Next:")
 	if id != "" {
 		fmt.Printf("  %s\n", id)
@@ -37,12 +33,6 @@ func help() {
 	fmt.Println("  praxis doctor")
 	fmt.Println("  praxis play [id]")
 	fmt.Println("  praxis next")
-	fmt.Println("  praxis start <id>")
-	fmt.Println()
-	fmt.Println("Practice:")
-	fmt.Println("  praxis complete <id>   (reads a verified key log on stdin)")
-	fmt.Println("  praxis verify <id>     (replay only, no progress write)")
-	fmt.Println("  " + hintUsage)
 	fmt.Println("  praxis round <seed> [--count N] [--json]")
 	fmt.Println()
 	fmt.Println("Track:")

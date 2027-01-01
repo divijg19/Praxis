@@ -37,7 +37,7 @@ func play(id string) error {
 	cmd := exec.Command(editor, "--clean", "-u", "NONE", "--noplugin", "-i", "NONE", "-n",
 		"-c", `lua dofile(vim.env.PRAXIS_RUNTIME .. "/standalone.lua")`)
 	cmd.Env = append(os.Environ(), "PRAXIS_RUNTIME="+dir, "PRAXIS_BIN="+bin, "PRAXIS_CHALLENGE="+id,
-		"PRAXIS_DEV=", "NVIM=", "VIMINIT=", "EXINIT=")
+		"NVIM=", "VIMINIT=", "EXINIT=")
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("standalone practice ended: %w", err)

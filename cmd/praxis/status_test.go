@@ -19,7 +19,7 @@ func TestPublishedRoute(t *testing.T) {
 	core := 0
 	for i, id := range ids {
 		d, ok := content.DescriptionFor(id)
-		if !ok || d.ID != id || d.StartRow < 2 || d.StartRow > len(d.Content) || d.Stage == "" || d.Concept == "" || d.Par < 1 {
+		if !ok || d.ID != id || d.StartRow < 1 || d.StartRow > len(d.Content) || d.Stage == "" || d.Concept == "" || d.Par < 1 {
 			t.Fatalf("metadata: %s", id)
 		}
 		line := d.Content[d.StartRow-1]
@@ -29,7 +29,18 @@ func TestPublishedRoute(t *testing.T) {
 		for n := 0; n < 3; n++ {
 			p.Entries[id] = stats.Stats{Starts: n + 1, Completions: n, LastPlayed: "2026-01-01"}
 			s := practiceStatus(p)
-			if s.Next == nil || s.Next.ID != id || s.Next.Completions != n || s.Next.Layer != d.Layer || s.Next.Stage != d.Stage || s.Next.Tier != content.Tier(id) {
+			wantID := id
+			for _, candidate := range ids {
+				if content.Tier(candidate) == "core" && p.Entries[candidate].Completions == 0 {
+					wantID = candidate
+					break
+				}
+			}
+			want, _ := content.DescriptionFor(wantID)
+			if want.Layer == "Trial" {
+				want.Stage = ""
+			}
+			if s.Next == nil || s.Next.ID != wantID || s.Next.Completions != p.Entries[wantID].Completions || s.Next.Layer != want.Layer || s.Next.Stage != want.Stage || s.Next.Tier != content.Tier(wantID) {
 				t.Fatalf("destination %s/%d: %+v", id, n, s.Next)
 			}
 			if n == 1 && content.Tier(id) == "core" {
@@ -80,7 +91,12 @@ func TestPracticeStatus(t *testing.T) {
 		t.Helper()
 		if err := stats.Mutate(func(p *stats.Progress) error {
 			for _, id := range ids {
-				p.Entries[id] = stats.Stats{Starts: count, Completions: count, LastPlayed: "2026-01-01"}
+				for p.Entries[id].Completions < count {
+					stats.StartInteractive(p, id)
+					if _, _, err := stats.Complete(p, stats.Event{ID: id, Par: content.ParFor(id), Keys: content.ParFor(id), Verified: true}); err != nil {
+						return err
+					}
+				}
 			}
 			return nil
 		}); err != nil {
@@ -94,5 +110,25 @@ func TestPracticeStatus(t *testing.T) {
 	fill(ids, 3)
 	if s := read(); s.Next != nil || s.Review == nil || s.Catalog.Completed != len(ids) {
 		t.Fatalf("completed status: %+v", s)
+	}
+}
+
+func TestElevenSolveOnboarding(t *testing.T) {
+	p := stats.Progress{Entries: map[string]stats.Stats{}}
+	for i, id := range []string{"grid_rush", "find_hunter", "word_hunter", "line_hunter", "slash_hunter", "delete_character_hunter", "replace_character_hunter", "delete_word_hunter", "change_word_hunter", "delete_inner_word_hunter", "yank_line_hunter"} {
+		s := practiceStatus(p)
+		if s.Next == nil || s.Next.ID != id || s.Onboarding.Completed != i || s.Onboarding.Complete {
+			t.Fatalf("step %d: %+v", i, s)
+		}
+		p.Entries[id] = stats.Stats{Completions: 1, Starts: 1}
+	}
+	s := practiceStatus(p)
+	if !s.Onboarding.Complete || s.Next.ID != "grid_rush" || s.Next.Completions != 1 {
+		t.Fatalf("transition: %+v", s)
+	}
+	p.Entries["grid_rush"] = stats.Stats{Starts: 3, Completions: 3}
+	delete(p.Entries, "word_hunter")
+	if s := practiceStatus(p); s.Next.ID != "word_hunter" {
+		t.Fatalf("resume: %+v", s)
 	}
 }

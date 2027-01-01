@@ -49,8 +49,7 @@ Core Tutorial is the minimal set of challenges required for learner independence
 - **Mandatory** — must be completed before Training or Trial progression is meaningful.
 - **Frozen** — the set of 11 Core challenges is stable. Changes require a recorded decision and semantic invariants, not a numeric count test.
 - **Dependency coverage** — Core and Additional Lessons together teach the
-  operations composed in Training and Trials. Published catalog order is
-  append-only; it does not guarantee that each prerequisite appears first.
+  operations composed in Training and Trials. The catalog places lessons before each exercise that requires them.
 
 Core and Additional Lessons are Tutorial tiers. Core alone determines
 onboarding completion. Both tiers count toward the suggested route and full
@@ -70,7 +69,7 @@ The primary concept and context are documented in the curriculum metadata (`curr
 
 Training challenges do not teach new mechanics. They require the learner to compose two or more previously-taught primitives into a repeatable technique.
 
-Training uses the composite validator, which enforces:
+Training uses the exact document validator, which enforces:
 - Buffer-editing correctness (byte-exact result matching).
 
 A Training challenge that teaches a new primitive instead of composing known ones violates the layer contract.
@@ -83,7 +82,7 @@ Trials validate transfer, not recall. The learner must:
 - **Judge** which composition fits the scenario (no keystrokes are prescribed).
 - **Adapt** by applying the composition in an unprescribed context.
 
-Trials use the composite validator and a `derived_from` field documenting the prerequisite concepts.
+Trials use the exact document validator and a `derived_from` field documenting the prerequisite concepts.
 
 ---
 
@@ -110,7 +109,7 @@ Every suggestion (NextChallenge, RecommendedReview) is optional. The learner can
 ## 9. Hints Are Opt-In, Never Adaptive
 
 Training and Trial challenges may carry authored, finite hint ladders. Tutorials
-use the instruction line alone. A hint is revealed only by explicit learner
+offer free guidance outside the document. A hint is revealed only by explicit learner
 action, is never generated or adaptive, is never auto-revealed (including on
 failure), and never gates progress. Previewing a rung shows only its cost;
 revealing it charges key-equivalents against that attempt's marks without

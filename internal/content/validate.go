@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/divijg19/Praxis/internal/challenge"
 )
@@ -18,7 +19,30 @@ func validStage(s string) bool {
 // a failure is a build defect; the CLI reports it on stderr and exits rather
 // than proceeding with an invalid catalog.
 func ValidateAll() error {
+	seen := map[string]bool{}
 	for _, c := range All() {
+		if seen[c.ID] || c.Goal == "" || c.Outcome == "" || c.Par < 1 || c.StartRow < 1 || c.StartRow > len(c.Content) {
+			return fmt.Errorf("invalid exercise %s", c.ID)
+		}
+		line := c.Content[c.StartRow-1]
+		if c.StartCol < 0 || c.StartCol >= len(line) || !utf8.ValidString(line[:c.StartCol]) {
+			return fmt.Errorf("invalid start %s", c.ID)
+		}
+		if c.Verify == challenge.VerifyBuffer && slices.Equal(c.Content, c.Result) {
+			return fmt.Errorf("already solved %s", c.ID)
+		}
+		if c.Verify == challenge.VerifyCursor && (strings.Count(strings.Join(c.Content, ""), c.Target) != 1 || strings.HasPrefix(line[c.StartCol:], c.Target)) {
+			return fmt.Errorf("invalid target %s", c.ID)
+		}
+		if c.Layer == challenge.LayerTrial && (len(c.Hints) != 3 || c.Guidance != "") || c.Layer == challenge.LayerTraining && len(c.Hints) != 2 {
+			return fmt.Errorf("invalid guidance %s", c.ID)
+		}
+		for _, parent := range append(Prerequisites(c.ID), curriculum[c.ID].DerivedFrom...) {
+			if !seen[parent] {
+				return fmt.Errorf("%s must follow %s", c.ID, parent)
+			}
+		}
+		seen[c.ID] = true
 		m, ok := metadataFor(c.ID)
 		if !ok {
 			return fmt.Errorf("challenge %s: missing metadata", c.ID)
@@ -31,7 +55,7 @@ func ValidateAll() error {
 }
 
 // validateHints enforces authored, finite, costed ladders. Tutorial lessons
-// rely on the instruction line and must not declare hints.
+// use the free guide and must not declare hints.
 func validateHints(c challenge.Challenge, problems *[]string) {
 	if c.Layer == challenge.LayerTutorial {
 		if len(c.Hints) > 0 {
@@ -64,7 +88,7 @@ func validateHints(c challenge.Challenge, problems *[]string) {
 
 // validate reports well-formedness problems for a single challenge. It is the
 // single source of challenge-model validation; the gate runs it over every
-// challenge in tests and the CLI runs ValidateAll at startup so a
+// challenge in tests and the doctor command runs ValidateAll so a
 // misconfiguration fails fast and in one place.
 func validate(c challenge.Challenge, m Metadata) []string {
 	var problems []string
@@ -92,7 +116,7 @@ func validate(c challenge.Challenge, m Metadata) []string {
 		if c.Target == "" {
 			problems = append(problems, fmt.Sprintf("%s: cursor challenge missing target", c.ID))
 		}
-	case challenge.VerifyBuffer, challenge.VerifyComposite:
+	case challenge.VerifyBuffer:
 		if len(c.Result) == 0 {
 			problems = append(problems, fmt.Sprintf("%s: %s challenge missing result", c.ID, c.Verify))
 		}

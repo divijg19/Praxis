@@ -8,6 +8,7 @@ function M.start(buf)
   local win = vim.api.nvim_get_current_win()
   local ns = vim.api.nvim_create_namespace("")
   local reveal = vim.api.nvim_replace_termcodes("<Leader>h", true, true, true)
+  local guide = vim.api.nvim_replace_termcodes("<Leader>?", true, true, true)
   local retry = vim.api.nvim_replace_termcodes("<Leader>r", true, true, true)
   local keys = {}
   local tainted = false
@@ -17,7 +18,14 @@ function M.start(buf)
       tainted = true
       return
     end
-    if typed == reveal or typed == retry or key == reveal or key == retry then
+    if
+      typed == guide
+      or key == guide
+      or typed == reveal
+      or typed == retry
+      or key == reveal
+      or key == retry
+    then
       return
     end
     if not typed or typed == "" then

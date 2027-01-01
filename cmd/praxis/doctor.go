@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/divijg19/Praxis/internal/content"
 	"github.com/divijg19/Praxis/internal/stats"
 )
 
@@ -42,6 +43,9 @@ func buildVersion() string {
 }
 
 func doctor() error {
+	if err := content.ValidateAll(); err != nil {
+		return err
+	}
 	bin, err := os.Executable()
 	if err != nil {
 		return err
@@ -61,7 +65,7 @@ func doctor() error {
 	file := stats.ProgressPath()
 	fmt.Println("Progress:", file)
 	dir := filepath.Dir(file)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
 	if info, err := os.Stat(file); err == nil {

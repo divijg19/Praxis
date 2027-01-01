@@ -1,6 +1,5 @@
--- Embedded, config-free verifier used by `praxis complete` and `praxis verify`.
--- It replays a validated key log in a clean Neovim, ignores instruction-line
--- cursor targets, rejects goals already satisfied at the start, and reports
+-- Embedded, config-free verifier for an editor completion.
+-- It replays a validated key log in a clean Neovim, rejects goals already satisfied at the start, and reports
 -- the shortest prefix that reaches the goal.
 
 local desc = vim.fn.json_decode(vim.env.PRAXIS_VERIFY_DESC)
@@ -11,7 +10,9 @@ local out = vim.env.PRAXIS_VERIFY_OUT
 
 local buf = vim.api.nvim_create_buf(false, true)
 vim.api.nvim_set_current_buf(buf)
+vim.bo[buf].undolevels = -1
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, desc.content)
+vim.bo[buf].undolevels = -123456
 vim.bo[buf].modifiable = desc.verify ~= "cursor"
 vim.api.nvim_win_set_cursor(0, { desc.start_row, desc.start_col })
 
@@ -20,10 +21,7 @@ local function solved()
     return false
   end
   if desc.verify == "cursor" then
-    local r, byte_col = unpack(vim.api.nvim_win_get_cursor(0))
-    if r == 1 then
-      return false
-    end
+    local _, byte_col = unpack(vim.api.nvim_win_get_cursor(0))
     return vim.fn.strcharpart(vim.api.nvim_get_current_line():sub(byte_col + 1), 0, 1) == desc.target
   end
   return vim.api.nvim_buf_line_count(buf) == #desc.result
@@ -32,6 +30,7 @@ end
 
 local already = solved()
 local matched = 0
+local modes = {}
 if not already then
   -- on_key observes the state BEFORE the next typed key. A final no-op
   -- observes the last key before feedkeys can inject an implicit Escape.
@@ -51,23 +50,26 @@ if not already then
     end
     if key ~= marker then
       consumed = consumed + 1
+      modes[consumed] = vim.fn.mode(1)
     end
   end)
-  local input = vim.api.nvim_replace_termcodes(table.concat(keys), true, true, true)
+  -- Translate individual editor keys so literal neighbors cannot form a termcode.
+  local input = table.concat(vim.tbl_map(function(key)
+    return vim.api.nvim_replace_termcodes(key, true, true, true)
+  end, keys))
   vim.api.nvim_feedkeys(input .. marker, "ntx", false)
   vim.on_key(nil, ns)
 end
 local verified = matched > 0 and matched <= #keys
-local final_lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 
 local verdict = {
   verified = verified,
   reason = verified and "goal reached"
     or (already and "goal already satisfied at start" or "goal not reached"),
   keys = matched,
-  edits = verified and not vim.deep_equal(desc.content, final_lines) and 1 or 0,
+  modes = verified and modes or nil,
+
   par = desc.par or 0,
-  final_lines = final_lines,
 }
 
 local f = assert(io.open(out, "w"))

@@ -3,83 +3,104 @@ local ui = require("praxis.ui")
 local navigation = require("praxis.navigation")
 
 local function help(target)
-  ui.page("Praxis Help", {
-    "Practice help               [q] Back",
-    "",
-    "Solve each Core lesson once to finish onboarding.",
-    ("The suggested route moves on after %d verified solves per challenge."):format(target),
-    "Explore to choose any lesson, Training exercise or Trial.",
-    "",
-    "In a challenge",
-    "  " .. ui.leader() .. "r  Retry from the start",
-    "  " .. ui.leader() .. "h  Preview hint cost, then press again to reveal",
-    "  q          Leave the challenge",
-    "",
-    "On a verified result, Enter continues and r retries.",
-    "Hints affect marks only for the current attempt.",
-    "",
-    "Explore: j/k or arrows select, / searches, gg/G jump to the ends.",
-  })
+  ui.card("Practice help", function(add, size)
+    add(ui.columns("Practice help", "[q] Back", size.width), "Title")
+    add(ui.rule(size), "Rule")
+    add("Getting started", "Section")
+    add(
+      "Solve each Core lesson once. After Core, practice each task to "
+        .. target
+        .. " solves. Earlier solves count."
+    )
+    add("")
+    add("Explore and Mix", "Section")
+    add("[j/k] Move   [Enter] Open   [f] Filter   [c] Clear")
+    add("Try core todo, done or =diw. Enter follows the original matches. Mix repeats a seeded order.")
+    add("")
+    add("Editing", "Section")
+    local l = ui.leader()
+    add("[" .. l .. "r] Retry   [" .. l .. "?] Guidance   [q] Back")
+    add("[" .. l .. "h] Preview hint cost. Press again to reveal.")
+    add("Use typed Vim keys. Paste, mappings and Ex commands cannot replace a verified edit.")
+    add("")
+    add("Results", "Section")
+    add("[d] Details   [r] Retry   [Enter] Continue")
+    add(
+      "Clean replay counts keys through the first solve. Hint costs affect marks only. Progress stores totals, never inserted text or searches."
+    )
+  end)
 end
 
-function M.open(status)
-  local core, next_item, review = status.onboarding, status.next, status.review
-  local fresh = status.starts == 0 and status.catalog.completed == 0
-  local lines = { fresh and "Welcome to Praxis." or "Praxis", "" }
-  if fresh then
-    table.insert(lines, "Learn Vim with short editing exercises.")
-    table.insert(lines, ("Core Tutorial: %d lessons"):format(core.total))
-  else
-    table.insert(
-      lines,
-      core.complete and "Core Tutorial complete."
-        or ("Core Tutorial: %d/%d"):format(core.completed, core.total)
-    )
-    local count = status.catalog.completed
-    table.insert(
-      lines,
-      ("So far: %d %s completed."):format(count, count == 1 and "challenge" or "challenges")
-    )
-  end
-  table.insert(lines, "")
-  if next_item then
-    local layer = next_item.tier == "optional" and "Additional Lesson" or next_item.layer
-    table.insert(lines, (fresh and "First: " or "Next: ") .. next_item.name)
-    table.insert(lines, layer .. " / " .. next_item.stage)
-    if not fresh then
-      table.insert(
-        lines,
-        ("Verified solves: %d/%d to advance"):format(next_item.completions, status.practice_target)
-      )
+function M.open(s)
+  local core, item, review = s.onboarding, s.next, s.review
+  local fresh = s.starts == 0 and s.catalog.completed == 0
+  local opts = ui.card("Praxis", function(add, size)
+    local function space()
+      if not size.compact then
+        add("")
+      end
     end
-    table.insert(lines, fresh and "[Enter] Start Onboarding." or "[Enter] Continue")
-  else
-    table.insert(lines, "Curriculum complete.")
-  end
-  if review then
-    table.insert(lines, "[r] Review: " .. review.name)
-  end
-  table.insert(lines, "[e] Explore [m] Mix [h] Help " .. navigation.exit_label())
-  if status.catalog.completed >= 5 then
-    local m = status.mastery
-    table.insert(lines, "")
-    table.insert(lines, ("Unseen: %d   Learning: %d"):format(m.Unseen, m.Learning))
-    table.insert(lines, ("Practiced: %d   Experienced: %d"):format(m.Practiced, m.Experienced))
-  end
-  local opts = ui.page("Praxis", lines, navigation.return_to_previous)
-  local function map(key, fn)
-    vim.keymap.set("n", key, fn, opts)
-  end
-  if next_item then
-    local function continue()
-      require("praxis").open(next_item.id)
-    end
-    map("<CR>", continue)
+    local progress = core.complete and "Core complete" or ("Core · %d/%d"):format(core.completed, core.total)
+    add(fresh and "Praxis" or ui.columns("Praxis", progress, size.width), "Section")
+    space()
     if fresh then
-      map("s", continue)
+      add("Move to the star", "Title")
+      add("Learn your first Vim movements.", "Muted")
+      space()
+      add("[Enter] Begin", "Key")
+      add(ui.rule(size), "Rule")
+      add(("Core · %d lessons"):format(core.total), "Muted")
+    else
+      if item then
+        add(item.name, "Title")
+        add(item.goal)
+        if core.complete then
+          add(("Practice · %d/%d verified solves"):format(item.completions, s.practice_target), "Muted")
+        else
+          add("One solve per Core lesson", "Muted")
+        end
+        space()
+        add("[Enter] Continue", "Key")
+      else
+        add("Curriculum complete.", "Complete")
+      end
+      if not size.compact then
+        add(ui.rule(size), "Rule")
+      end
+      if review and (not item or item.id ~= review.id) then
+        add("[r] Review  " .. review.name)
+      end
+      local n = s.catalog.completed
+      add(("So far: %d %s completed."):format(n, n == 1 and "challenge" or "challenges"), "Muted")
+      if n >= 5 and size.wide and not size.compact then
+        local m = s.mastery
+        add(
+          ("Unseen %d     Learning %d     Practiced %d     Experienced %d"):format(
+            m.Unseen,
+            m.Learning,
+            m.Practiced,
+            m.Experienced
+          ),
+          "Muted"
+        )
+      end
     end
+    space()
+    add("[e] Explore [m] Mix [h] Help " .. navigation.exit_label())
+  end, navigation.return_to_previous)
+  local function map(key, fn)
+    vim.keymap.set("n", key, function()
+      if not ui.size().small then
+        fn()
+      end
+    end, opts)
   end
-  if review then
+  if item then
+    map("<CR>", function()
+      require("praxis").open(item.id)
+    end)
+  end
+  if review and (not item or item.id ~= review.id) then
     map("r", function()
       require("praxis").open(review.id)
     end)
@@ -88,11 +109,10 @@ function M.open(status)
     require("praxis.catalog").open()
   end)
   map("m", function()
-    require("praxis.round").prompt(status.catalog.total)
+    require("praxis.round").prompt(s.catalog.total)
   end)
   map("h", function()
-    help(status.practice_target)
+    help(s.practice_target)
   end)
 end
-
 return M

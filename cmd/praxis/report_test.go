@@ -46,19 +46,14 @@ func TestReportEmpty(t *testing.T) {
 
 func TestReportDescriptiveAndReadOnly(t *testing.T) {
 	freshProgress(t)
-	for _, id := range []string{"find_diw_combo", "grid_rush"} {
-		if _, code := runPraxis(t, "start", id); code != 0 {
-			t.Fatalf("start %s failed", id)
-		}
-	}
-	if _, code := runPraxis(t, "hint", "find_diw_combo", "2"); code != 0 {
-		t.Fatal("hint reveal failed")
-	}
 	for _, id := range []string{"find_diw_combo", "grid_rush", "grid_rush"} {
-		out, code := runPraxisStdin(t, canonicalInput(t, id), "complete", id)
-		if code != 0 || !strings.Contains(out, `"verified":true`) {
-			t.Fatalf("complete %s failed: %s", id, out)
+		token := openAttempt(t, id)
+		if id == "find_diw_combo" {
+			for level := 1; level <= 2; level++ {
+				rpc(t, request{Op: "hint", ID: id, Attempt: token, Level: level}, 0)
+			}
 		}
+		rpc(t, solution(t, id, token), 0)
 	}
 	before, err := stats.Load()
 	if err != nil {
@@ -142,7 +137,8 @@ func TestReportHistoryWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 2001; i++ {
-		event := stats.Event{ID: id, Verified: true, Keys: 5, Par: 5, Edits: 1}
+		stats.StartInteractive(&p, id)
+		event := stats.Event{ID: id, Verified: true, Keys: 5, Par: 5}
 		if i == 0 {
 			event.HintCost = 1
 		}
@@ -172,10 +168,10 @@ func TestReportHistoryWindow(t *testing.T) {
 func TestReportCorruptProgress(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
-	if err := os.MkdirAll(filepath.Join(d, "praxis"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(d, "praxis", "v0.5"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(d, "praxis", "progress.json"), []byte("{broken"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "praxis", "v0.5", "progress.json"), []byte("{broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out, code := runPraxis(t, "report")

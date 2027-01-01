@@ -11,13 +11,11 @@ local function check(name, condition)
   assert(condition, name)
   checks = checks + 1
 end
-local function press(keys)
-  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, true, true), "mxt", false)
-end
+local driver = dofile("tools/driver.lua")
 local function screen()
   return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 end
-assert(loadfile(test))(check, press, screen)
+assert(loadfile(test))(check, driver.press, screen, driver)
 assert(checks > 0, "empty test file")
 for _, buf in ipairs(vim.api.nvim_list_bufs()) do
   navigation.close(buf)

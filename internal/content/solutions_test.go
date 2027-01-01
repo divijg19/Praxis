@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/divijg19/Praxis/internal/challenge"
+	"github.com/divijg19/Praxis/internal/testkit"
 )
 
 func TestEveryChallengeHasCanonicalTrace(t *testing.T) {
@@ -13,10 +14,13 @@ func TestEveryChallengeHasCanonicalTrace(t *testing.T) {
 	known := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		known[id] = true
-		tr, ok := TraceFor(id)
+		tr, ok := testkit.TraceFor(id)
 		if !ok {
 			t.Errorf("challenge %q has no canonical solution trace", id)
 			continue
+		}
+		if d, _ := DescriptionFor(id); d.StartRow != tr.StartRow || d.StartCol != tr.StartCol {
+			t.Errorf("start mismatch %s", id)
 		}
 		if tr.StartRow < 1 || tr.StartCol < 0 {
 			t.Errorf("challenge %q has invalid start %d/%d", id, tr.StartRow, tr.StartCol)
@@ -42,7 +46,7 @@ func TestEveryChallengeHasCanonicalTrace(t *testing.T) {
 			t.Errorf("DescriptionFor(%q) par = %d, want %d", id, d.Par, ParFor(id))
 		}
 	}
-	for id := range traces {
+	for id := range testkit.Traces {
 		if !known[id] {
 			t.Errorf("orphan solution trace for unknown challenge %q", id)
 		}
@@ -75,7 +79,7 @@ func TestTracesUseTaughtConcept(t *testing.T) {
 		if !ok || whitelist[concept] {
 			continue
 		}
-		tr, ok := TraceFor(c.ID)
+		tr, ok := testkit.TraceFor(c.ID)
 		if !ok {
 			continue
 		}
@@ -90,7 +94,7 @@ func TestCursorTracesDoNotStartOnTarget(t *testing.T) {
 		if c.Verify != challenge.VerifyCursor {
 			continue
 		}
-		tr, ok := TraceFor(c.ID)
+		tr, ok := testkit.TraceFor(c.ID)
 		if !ok || tr.StartRow < 1 || tr.StartRow > len(c.Content) {
 			continue
 		}

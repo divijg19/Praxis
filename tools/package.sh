@@ -40,6 +40,10 @@ tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -C 
     tar -C extracted -xzf "$name.tar.gz"
 )
 driver="$PWD/tools/verify/standalone.lua"
+if [[ $layout_only == no ]]; then
+    export PRAXIS_FIXTURES="$work/exercises.json"
+    go run ./tools/fixtures >"$PRAXIS_FIXTURES"
+fi
 plugin_check="$PWD/tools/installer/verify-engine.lua"
 (
     cd "$work/extracted/$name"

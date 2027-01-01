@@ -1,361 +1,221 @@
 local M = {}
-
 local client = require("praxis.client")
-local navigation = require("praxis.navigation")
 local input = require("praxis.input")
+local ui = require("praxis.ui")
+local api = vim.api
 
-function M.open(id, on_back, on_continue)
-  local ui = require("praxis.ui")
-  local desc, problem = client.begin(id)
-  if not desc then
-    ui.recovery(problem or "Could not load the challenge.", {
-      "",
-      on_back and "[q] Back." or navigation.exit_label(),
-    }, on_back)
-    return
-  end
-
-  local editable = desc.verify == "buffer" or desc.verify == "composite"
-  local buf = ui.show("Praxis: " .. desc.name, desc.content, editable)
-  local start_row = desc.start_row and desc.start_row > 0 and desc.start_row or 3
-  local start_col = desc.start_col or 0
-  local first_line = desc.content[start_row] or ""
-  start_col = math.max(0, math.min(start_col, #first_line))
-  vim.api.nvim_win_set_cursor(0, { math.min(start_row, #desc.content), start_col })
-
-  local attempt = desc.attempt
-
-  local state = {
-    phase = "active",
-    challenge_lines = desc.content,
-    target = desc.target,
-    verify = desc.verify,
-    result_lines = desc.result,
-    challenge_id = id,
-    layer = desc.layer,
-    start_row = start_row,
-    start_col = start_col,
-    par = desc.par,
-    hint_count = #(desc.hints or {}),
-    hint_shown = 0,
-    hint_total = 0,
-    editable = editable,
-    capture = input.start(buf),
-  }
-
-  local reset_challenge
-  local leader = ui.leader()
-  local retry_label = "[" .. leader .. "r] Retry   [q] Back."
-
-  local function active_prompt()
-    if vim.o.columns < 65 then
-      local hint = state.hint_count > 0 and " " .. leader .. "h Hint" or ""
-      vim.api.nvim_echo({ { leader .. "r Retry" .. hint .. " q Back" } }, false, {})
-      return
-    end
-    local hint = state.hint_count > 0 and "   [" .. leader .. "h] Hint" or ""
-    vim.api.nvim_echo({ { "[" .. leader .. "r] Retry" .. hint .. "   [q] Back.", "MsgArea" } }, false, {})
-  end
-
-  local function note(text)
-    state.note = text
-    ui.note(buf, text)
-  end
-
-  vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
-    buffer = buf,
-    callback = function()
-      if state.note and vim.api.nvim_get_current_buf() == buf then
-        note(state.note)
+local function verify(desc, captured, route, back, retry, continue)
+  local function message(title, body, can_retry)
+    local opts = ui.card("Praxis Verification", function(add)
+      add(title, "Title")
+      if body then
+        add(body, "Muted")
       end
-    end,
-  })
-
-  local function show_card(lines)
-    note(nil)
-    vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    ui.decorate(buf, lines)
-    vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
+      add(can_retry and "[r] Retry   [q] Back" or "[q] Back")
+    end, back)
+    if can_retry then
+      vim.keymap.set("n", "r", retry, opts)
+    end
+    return opts
   end
-
-  local function integer(n, minimum)
-    return type(n) == "number" and n >= minimum and n % 1 == 0
-  end
-
-  local function render_result(verdict, diagnostic)
-    state.phase = "failed"
-    if type(verdict) == "table" and verdict.verified == false then
-      local reason = type(verdict.reason) == "string" and verdict.reason:gsub("[\r\n]", " ") or ""
+  message("Verifying…")
+  local function show(v)
+    if v.verified then
+      require("praxis.result").open(desc, v, route, back, retry, continue)
+    else
+      local reason = v.reason
       if reason == "invalid key in log" or reason == "empty key log" then
         reason = "Retry with typed Vim keys. Avoid mappings, paste and Ex commands."
       end
-      show_card({
-        "Run could not be verified.",
-        reason,
-        "No completion was recorded.",
-        "",
-        retry_label,
-      })
-      return
+      message("Run could not be verified.", "No completion was recorded. " .. reason, true)
     end
-    if
-      type(verdict) ~= "table"
-      or verdict.verified ~= true
-      or not integer(verdict.keys, 1)
-      or not integer(verdict.par, 1)
-      or not integer(verdict.marks, 1)
-      or verdict.marks > 3
-      or not integer(verdict.hint_cost, 0)
-      or not integer(verdict.completions, 1)
-      or not integer(verdict.remaining, 0)
-    then
-      show_card({
-        "Could not confirm the result.",
-        diagnostic or "",
-        "Check your progress before retrying.",
-        "",
-        retry_label,
-      })
-      return
-    end
-
-    state.phase = "verified"
-    local display = { "Run verified.", desc.name, "" }
-    if state.layer ~= "Tutorial" then
-      table.insert(display, "Keys: " .. verdict.keys .. "   (clean replay)")
-      table.insert(display, "Par: " .. verdict.par .. " canonical keys")
-      table.insert(display, "Marks: " .. string.rep("*", verdict.marks) .. string.rep("-", 3 - verdict.marks))
-      if verdict.hint_cost > 0 then
-        table.insert(display, "Hints: +" .. verdict.hint_cost .. " key-equivalents")
-      end
-      table.insert(display, "")
-    end
-    table.insert(
-      display,
-      verdict.completions == 1 and "Completed once." or "Completed " .. verdict.completions .. " times."
-    )
-    local remaining = verdict.remaining
-    table.insert(
-      display,
-      remaining == 0 and "Practice target reached."
-        or (
-          remaining == 1 and "1 more solve for this target." or remaining .. " more solves for this target."
-        )
-    )
-    table.insert(display, "[r] Retry   [Enter] Continue   [q] Back")
-    show_card(display)
-    vim.keymap.set("n", "r", function()
-      reset_challenge()
-    end, { buffer = buf, nowait = true, silent = true })
   end
-
-  local function complete_challenge()
-    state.phase = "verifying"
-    state.preview_at = nil
-    vim.api.nvim_echo({ { "Verifying run..." } }, false, {})
-    local captured = state.capture.stop()
-    local payload = {
-      keys = captured.keys,
-      tainted = captured.tainted,
-    }
-    local ok, verdict, diagnostic = pcall(function()
-      local raw, err = client.send({ "complete", id, "--attempt=" .. attempt }, payload)
-      if not raw then
-        return nil, err
+  local function reconcile(problem)
+    client.request({ op = "receipt", id = desc.id, attempt = desc.attempt }, function(v, err)
+      if v and not v.pending then
+        return show(v)
       end
-      return vim.fn.json_decode(raw)
-    end)
-    render_result(ok and verdict or nil, diagnostic)
-  end
-
-  reset_challenge = function()
-    if state.phase == "verifying" then
-      return
-    end
-    state.capture.stop()
-    pcall(vim.keymap.del, "n", "r", { buffer = buf })
-    state.phase = "retry_failed"
-    note(nil)
-    state.hint_shown = 0
-    state.hint_total = 0
-    state.preview_at = nil
-    vim.api.nvim_set_option_value("modifiable", true, { buf = buf })
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, state.challenge_lines)
-    ui.decorate(buf, state.challenge_lines, true)
-    if not state.editable then
-      vim.api.nvim_set_option_value("modifiable", false, { buf = buf })
-    end
-    local retry_line = state.challenge_lines[state.start_row] or ""
-    local retry_col = math.max(0, math.min(state.start_col, #retry_line))
-    vim.api.nvim_win_set_cursor(0, { math.min(state.start_row, #state.challenge_lines), retry_col })
-    local ok, started, diagnostic = pcall(client.start, state.challenge_id)
-    if not ok or not started then
-      show_card({ "Couldn't record this retry.", diagnostic or "", retry_label })
-      return
-    end
-    attempt = started
-    state.capture = input.start(buf)
-    state.phase = "active"
-    active_prompt()
-  end
-
-  local function show_hint()
-    if state.phase ~= "active" or state.hint_count == 0 then
-      return
-    end
-    local next_rung = state.hint_shown + 1
-    if next_rung > state.hint_count then
-      note(("All %d hints revealed. Total cost: +%d."):format(state.hint_count, state.hint_total))
-      return
-    end
-
-    -- Hint controls are excluded from capture. Any intervening input cancels confirmation.
-    local position = state.capture.input_count()
-    local preview = state.preview_at ~= position
-    state.preview_at = nil
-    local ok, hint, diagnostic = pcall(client.hint, state.challenge_id, next_rung, preview, attempt)
-    local valid = ok
-      and type(hint) == "table"
-      and hint.level == next_rung
-      and hint.count == state.hint_count
-      and integer(hint.cost, 1)
-      and hint.cost == desc.hints[next_rung].cost
-      and hint.total_cost == state.hint_total + hint.cost
-    local label = next_rung .. "/" .. state.hint_count
-    if preview then
-      if not valid or hint.text ~= nil then
-        note("Could not preview the hint. " .. (diagnostic or "Try again."))
-        return
+      if v or (err and err:find("replaced or reset", 1, true)) then
+        return message("Could not verify this run.", err or problem, true)
       end
-      local message = label
-        .. " +"
-        .. hint.cost
-        .. " (total +"
-        .. hint.total_cost
-        .. ") "
-        .. leader
-        .. "h: reveal"
-      if vim.o.columns < 50 then
-        message = label .. " +" .. hint.cost .. " total +" .. hint.total_cost .. " " .. leader .. "h reveal"
-      end
-      note(nil)
-      vim.api.nvim_echo({ { message } }, false, {})
-      state.preview_at = position
-      return
-    end
-    if not valid or type(hint.text) ~= "string" or not hint.text:find("%S") then
-      note(
-        "Could not confirm the reveal. "
-          .. (diagnostic or "Cost may be saved. " .. leader .. "h: preview again.")
-      )
-      return
-    end
-    state.hint_shown = next_rung
-    state.hint_total = hint.total_cost
-    note("Hint " .. label .. " (total +" .. hint.total_cost .. "): " .. hint.text)
-  end
-
-  -- Leaving the challenge breaks the replay history. Discard the attempt
-  -- immediately; never resume capture just because the buffer is visible.
-  vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "BufUnload", "BufWipeout", "BufDelete" }, {
-    buffer = buf,
-    callback = function()
-      if state.phase ~= "active" then
-        return
-      end
-      state.capture.stop()
-      state.preview_at = nil
-      state.phase = "interrupted"
-    end,
-  })
-
-  vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
-    buffer = buf,
-    callback = function()
-      if state.phase ~= "interrupted" then
-        return
-      end
-      show_card({
-        "Practice interrupted. No completion was recorded.",
-        "",
-        retry_label,
-      })
-    end,
-  })
-
-  vim.api.nvim_create_autocmd("CursorMoved", {
-    buffer = buf,
-    callback = function()
-      if state.phase ~= "active" then
-        return
-      end
-      if state.verify ~= "cursor" then
-        return
-      end
-      local row, col0 = unpack(vim.api.nvim_win_get_cursor(0))
-      if #state.challenge_lines > 1 and row == 1 then
-        return
-      end
-      local line = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
-      if line then
-        local charcol = input.byte_to_char(line, col0)
-        if vim.fn.strcharpart(line, charcol, 1) == state.target then
-          complete_challenge()
+      local opts = message("Could not confirm the result.", err .. " [Enter] Check again")
+      vim.keymap.set("n", "<CR>", function()
+        if not vim.b.praxis_busy then
+          reconcile(problem)
         end
-      end
-    end,
-  })
-
-  vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave" }, {
-    buffer = buf,
-    callback = function()
-      if state.phase ~= "active" or vim.fn.mode(1) ~= "n" then
-        return
-      end
-      if
-        (state.verify == "buffer" or state.verify == "composite")
-        and input.check_buffer(buf, state.result_lines)
-      then
-        complete_challenge()
-      end
-    end,
-  })
-
-  vim.keymap.set("n", "<leader>r", function()
-    reset_challenge()
-  end, { buffer = buf, nowait = true, silent = true })
-
-  if state.hint_count > 0 then
-    vim.keymap.set("n", "<leader>h", show_hint, { buffer = buf, nowait = true, silent = true })
+      end, opts)
+    end)
   end
-
-  vim.keymap.set("n", "<CR>", function()
-    if state.phase == "verified" then
-      if on_continue then
-        on_continue()
-        return
+  client.request(
+    { op = "complete", id = desc.id, attempt = desc.attempt, input = captured },
+    function(v, problem)
+      if v then
+        return show(v)
       end
-      local next_lines, errors = client.systemlist({ "next" })
-      if not next_lines then
-        note(errors[1])
-        return
-      end
-      require("praxis").open(next_lines and next_lines[1])
+      reconcile(problem)
     end
-  end, { buffer = buf, nowait = true, silent = true })
-
-  vim.keymap.set("n", "q", function()
-    if state.phase ~= "verifying" then
-      if on_back then
-        on_back()
-      else
-        require("praxis").open()
-      end
-    end
-  end, { buffer = buf, nowait = true, silent = true })
-
-  active_prompt()
+  )
 end
 
+local function active(desc, route, back, retry, continue)
+  local editable = desc.verify == "buffer"
+  local buf = ui.show("Praxis: " .. desc.name, desc.content, editable)
+  api.nvim_win_set_cursor(0, { desc.start_row, desc.start_col })
+  local restore = require("praxis.isolation").protect(buf)
+  local capture = input.start(buf)
+  local phase = "active"
+  local leader = ui.leader()
+  local hints = desc.hints or {}
+  local shown, total, preview = 0, 0, nil
+  local note
+  local function annotate(text)
+    note = text
+    ui.note(buf, text)
+  end
+  local function draw()
+    if phase ~= "active" then
+      return
+    end
+    local s = ui.size()
+    local goal, concept = desc.goal, desc.concept
+    local controls = leader
+      .. "r Retry  "
+      .. leader
+      .. "? Help  "
+      .. (#hints > 0 and leader .. "h Hint  " or "")
+      .. "q Back"
+    if vim.fn.strdisplaywidth(controls) > s.width then
+      controls = controls:gsub("  ", " ")
+    end
+    if s.width < 40 or s.height < 9 then
+      controls = "[q] Back · Resize to 40 × 12"
+    end
+    local title = route and route.position or desc.layer
+    if concept and concept ~= "" then
+      if vim.fn.strdisplaywidth(goal .. concept) + 1 <= s.width then
+        goal = ui.columns(goal, concept, s.width)
+      else
+        title = concept
+      end
+    end
+    if vim.fn.strdisplaywidth(title .. controls) + 1 <= s.width then
+      controls = ui.columns(title, controls, s.width)
+    end
+    vim.wo[0][0].winbar = "%#PraxisTitle#" .. ui.fit(goal, s.width):gsub("%%", "%%%%")
+    vim.wo[0][0].statusline = "%#PraxisKey#" .. ui.fit(controls, s.width):gsub("%%", "%%%%")
+    if note then
+      annotate(note)
+    end
+  end
+  local function stop(next_phase)
+    phase = next_phase
+    local captured = capture.stop()
+    restore()
+    return captured
+  end
+  api.nvim_create_autocmd({ "BufLeave", "WinLeave", "BufWipeout", "VimLeavePre" }, {
+    buffer = buf,
+    callback = function()
+      if phase == "active" then
+        stop("interrupted")
+        vim.bo[buf].modifiable = false
+      end
+    end,
+  })
+  api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {
+    buffer = buf,
+    callback = function()
+      if phase == "interrupted" then
+        vim.wo[0][0].winbar = "%#PraxisWarning#Interrupted · "
+          .. leader:gsub("%%", "%%%%")
+          .. "r Retry   q Back"
+        annotate("Practice interrupted. No completion was recorded.")
+      end
+    end,
+  })
+  local function check()
+    if phase ~= "active" or vim.b[buf].praxis_busy or vim.fn.mode(1) ~= "n" then
+      return
+    end
+    if editable then
+      if not input.check_buffer(buf, desc.result) then
+        return
+      end
+    else
+      local line = api.nvim_get_current_line()
+      local col = input.byte_to_char(line, api.nvim_win_get_cursor(0)[2])
+      if vim.fn.strcharpart(line, col, 1) ~= desc.target then
+        return
+      end
+    end
+    verify(desc, stop("verifying"), route, back, retry, continue)
+  end
+  api.nvim_create_autocmd(
+    editable and { "TextChanged", "InsertLeave" } or "CursorMoved",
+    { buffer = buf, callback = check }
+  )
+  local opts = { buffer = buf, nowait = true, silent = true }
+  vim.keymap.set("n", "q", back, opts)
+  vim.keymap.set("n", "<Leader>r", retry, opts)
+  vim.keymap.set("n", "<Leader>?", function()
+    if phase == "active" then
+      preview = nil
+      if note then
+        annotate(nil)
+      else
+        annotate(desc.guidance or desc.goal)
+      end
+    end
+  end, opts)
+  if #hints > 0 then
+    vim.keymap.set("n", "<Leader>h", function()
+      if phase ~= "active" or vim.b[buf].praxis_busy then
+        return
+      end
+      if shown == #hints then
+        return annotate(("All %d hints revealed. Total cost +%d."):format(shown, total))
+      end
+      local pos, level = capture.input_count(), shown + 1
+      local op = preview == pos and "hint" or "preview"
+      preview = nil
+      client.request({ op = op, id = desc.id, attempt = desc.attempt, level = level }, function(h, err)
+        if phase ~= "active" then
+          return
+        end
+        if not h or h.count ~= #hints or h.cost ~= hints[level].cost or h.total_cost ~= total + h.cost then
+          annotate(err or "Could not confirm hint cost.")
+        elseif op == "preview" then
+          preview = pos
+          annotate(
+            ("Hint %d/%d · +%d keys · total +%d. Press %sh again to reveal."):format(
+              level,
+              #hints,
+              h.cost,
+              h.total_cost,
+              leader
+            )
+          )
+        else
+          shown, total = level, h.total_cost
+          annotate(h.text .. " (+" .. total .. ")")
+        end
+        check()
+      end)
+    end, opts)
+  end
+  ui.watch(buf, draw)
+  draw()
+end
+
+function M.open(id, on_back, continue, route)
+  local back = on_back or function()
+    require("praxis").open()
+  end
+  local function retry()
+    M.open(id, back, continue, route)
+  end
+  client.load({ op = "begin", id = id }, back, function(desc)
+    active(desc, route, back, retry, continue)
+  end)
+end
 return M

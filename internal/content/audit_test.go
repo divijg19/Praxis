@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/divijg19/Praxis/internal/challenge"
+	"github.com/divijg19/Praxis/internal/testkit"
 )
 
 // H1: every Tutorial teaches exactly the primitive its metadata claims.
@@ -32,8 +33,8 @@ func TestConceptInstructionAgreement(t *testing.T) {
 			t.Errorf("challenge %q has no instruction line", c.ID)
 			continue
 		}
-		if !strings.Contains(c.Content[0], m.Concept) {
-			t.Errorf("challenge %q: instruction %q does not teach its Concept %q", c.ID, c.Content[0], m.Concept)
+		if !strings.Contains(c.Guidance, m.Concept) {
+			t.Errorf("challenge %q: instruction %q does not teach its Concept %q", c.ID, c.Guidance, m.Concept)
 		}
 	}
 }
@@ -89,7 +90,7 @@ func TestVerifyResultTargetInvariant(t *testing.T) {
 			if len(c.Result) > 0 {
 				t.Errorf("cursor challenge %q has unexpected Result", c.ID)
 			}
-		case "buffer", "composite":
+		case "buffer":
 			if c.Target != "" {
 				t.Errorf("buffer-like challenge %q has non-empty Target: %q", c.ID, c.Target)
 			}
@@ -158,22 +159,9 @@ func TestCoreTutorialInvariants(t *testing.T) {
 // H6b: account for each operation in the authored solution, including
 // supporting motions. This inventory never constrains learner solutions.
 func TestCompositePrerequisitesCovered(t *testing.T) {
-	steps := map[string][]string{
-		"find_diw_combo":        {"f", "diw"},
-		"find_daw_combo":        {"f", "daw"},
-		"find_di_paren_combo":   {"f", "di("},
-		"find_ca_quote_combo":   {"f", `ca"`},
-		"find_ciw_combo":        {"f", "ciw"},
-		"dw_dot_combo":          {"dw", "."},
-		"ciw_dot_combo":         {"ciw", "w", "."},
-		"yank_paste_combo":      {"yy", "j", "p"},
-		"dd_paste_combo":        {"j", "dd", "p"},
-		"dd_paste_before_combo": {"j", "dd", "P"},
-		"trial_find_delete":     {"f", "diw"},
-		"trial_find_change":     {`ci"`},
-		"trial_dot_repeat":      {"dw", ".", "."},
-		"trial_delete_choice":   {"w", "daw"},
-		"trial_repeat_choice":   {"$", "ciw", "j", "$", ".", "j", "$", "."},
+	steps := make(map[string][]string)
+	for k, v := range operations {
+		steps[k] = v
 	}
 	tutorialFor := map[string]string{}
 	for _, c := range All() {
@@ -181,18 +169,18 @@ func TestCompositePrerequisitesCovered(t *testing.T) {
 			concept := curriculum[c.ID].Concept
 			// A trailing period in prose is not a lesson on dot repeat.
 			if concept == "." || concept == "P" {
-				if len(c.Content) == 0 || !slices.Contains(strings.Fields(c.Content[0]), concept) {
+				if len(c.Content) == 0 || !slices.Contains(strings.Fields(c.Guidance), concept) {
 					t.Errorf("%s must name the %q command explicitly", c.ID, concept)
 				}
 			}
 			tutorialFor[concept] = c.ID
 		}
 	}
-	// These two commands are taught alongside the primary register concept.
-	for op, id := range map[string]string{"p": "yank_line_hunter", "$": "word_register_hunter"} {
+	// These commands are taught alongside the primary register concept.
+	for op, id := range map[string]string{"k": "put_before_hunter", "p": "yank_line_hunter", "$": "word_register_hunter"} {
 		lesson := byID[id]
 		if lesson.Layer != challenge.LayerTutorial || len(lesson.Content) == 0 ||
-			!slices.Contains(strings.Fields(lesson.Content[0]), op) {
+			!slices.Contains(strings.Fields(lesson.Guidance), op) {
 			t.Errorf("%s must teach and demonstrate %q", id, op)
 		}
 		tutorialFor[op] = id
@@ -221,11 +209,11 @@ func TestCompositePrerequisitesCovered(t *testing.T) {
 		for _, op := range ops {
 			if tutorialFor[op] == "" {
 				t.Errorf("%s requires untaught operation %q", c.ID, op)
-			} else if tr, ok := TraceFor(tutorialFor[op]); !ok || !strings.Contains(tr.Keys, op) {
+			} else if tr, ok := testkit.TraceFor(tutorialFor[op]); !ok || !strings.Contains(tr.Keys, op) {
 				t.Errorf("%s: no Tutorial trace demonstrates %q", c.ID, op)
 			}
 		}
-		tr, ok := TraceFor(c.ID)
+		tr, ok := testkit.TraceFor(c.ID)
 		if !ok || !matchesOperations(tr.Keys, ops) {
 			t.Errorf("%s: trace disagrees with declared operations %q", c.ID, ops)
 		}
@@ -240,6 +228,10 @@ func TestCompositePrerequisitesCovered(t *testing.T) {
 func matchesOperations(keys string, ops []string) bool {
 	for _, op := range ops {
 		var ok bool
+		// A decimal count is part of the following motion or operator.
+		if len(keys) > 0 && keys[0] >= '1' && keys[0] <= '9' {
+			keys = strings.TrimLeft(keys, "0123456789")
+		}
 		keys, ok = strings.CutPrefix(keys, op)
 		if !ok {
 			return false
@@ -292,7 +284,7 @@ func TestTrialInstructionDoesNotPrescribe(t *testing.T) {
 		if len(c.Content) == 0 {
 			continue
 		}
-		stringsToCheck := []string{c.Content[0]}
+		stringsToCheck := []string{c.Goal}
 		for _, h := range c.Hints {
 			stringsToCheck = append(stringsToCheck, h.Text)
 		}
@@ -314,7 +306,7 @@ func TestInstructionLineTerminates(t *testing.T) {
 		if len(c.Content) == 0 {
 			continue
 		}
-		line := c.Content[0]
+		line := c.Goal
 		if !strings.HasSuffix(line, ".") {
 			t.Errorf("challenge %q instruction %q does not end with a period", c.ID, line)
 		}
@@ -331,7 +323,7 @@ func TestTrainingInstructionConsistent(t *testing.T) {
 		if len(c.Content) == 0 {
 			continue
 		}
-		line := c.Content[0]
+		line := c.Guidance
 		if !strings.HasPrefix(line, "Use ") {
 			t.Errorf("Training %q instruction %q does not start with 'Use '; Training should prescribe the technique for fluency practice", c.ID, line)
 		}

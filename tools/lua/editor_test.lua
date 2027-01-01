@@ -1,4 +1,4 @@
-local check, press = ...
+local check, press, _, D = ...
 local client = require("praxis.client")
 local navigation = require("praxis.navigation")
 local input = require("praxis.input")
@@ -20,8 +20,8 @@ navigation.close(original)
 check("preserve namesake", vim.api.nvim_buf_is_valid(original) and vim.bo[original].modified)
 check(
   "injected executable",
-  client.bin() == vim.env.PRAXIS_BIN and client.describe("grid_rush").id == "grid_rush"
+  client.bin() == vim.env.PRAXIS_BIN and D.request({ op = "begin", id = "grid_rush" }).id == "grid_rush"
 )
-check("unknown challenge", client.describe("absent") == nil)
+check("unknown challenge", D.request({ op = "begin", id = "absent" }) == nil)
 vim.env.PRAXIS_BIN = nil
 check("path lookup", client.bin() == "praxis")

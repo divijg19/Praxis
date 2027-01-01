@@ -61,10 +61,10 @@ func TestRoundDeterministicAndValid(t *testing.T) {
 		t.Fatalf("round --json returned %d rows", len(rows))
 	}
 	for i, row := range rows {
-		if len(row) != 4 {
+		if len(row) != 5 {
 			t.Errorf("round row %d has extra fields: %v", i, row)
 		}
-		for _, key := range []string{"id", "name", "layer", "tier"} {
+		for _, key := range []string{"id", "name", "layer", "tier", "goal"} {
 			if _, ok := row[key].(string); !ok {
 				t.Errorf("round row %d field %q = %v", i, key, row[key])
 			}
@@ -110,17 +110,17 @@ func TestRoundDeterministicAndValid(t *testing.T) {
 func TestRoundIgnoresCorruptProgress(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
-	if err := os.MkdirAll(filepath.Join(d, "praxis"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(d, "praxis", "v0.5"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(d, "praxis", "progress.json"), []byte("{broken"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "praxis", "v0.5", "progress.json"), []byte("{broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out, code := runPraxis(t, "round", "dawn", "--count", "2")
 	if code != 0 || len(strings.Split(strings.TrimRight(out, "\n"), "\n")) != 2 {
 		t.Fatalf("round must not read progress: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(d, "praxis", "progress.json.corrupt")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(d, "praxis", "v0.5", "progress.json.corrupt")); !os.IsNotExist(err) {
 		t.Error("round must not trigger corruption backup")
 	}
 }

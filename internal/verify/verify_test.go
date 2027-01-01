@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/divijg19/Praxis/internal/content"
+	"github.com/divijg19/Praxis/internal/testkit"
 )
 
 func TestSinglePassReplayBoundaries(t *testing.T) {
@@ -28,7 +29,7 @@ func TestSinglePassReplayBoundaries(t *testing.T) {
 
 func TestCanonicalTracesVerifyInCleanNeovim(t *testing.T) {
 	for _, id := range content.IDs() {
-		tr, ok := content.TraceFor(id)
+		tr, ok := testkit.TraceFor(id)
 		if !ok {
 			t.Fatalf("missing trace for %s", id)
 		}
@@ -40,8 +41,18 @@ func TestCanonicalTracesVerifyInCleanNeovim(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}
+		total := 0
+		for _, a := range result.Actions {
+			if a.Key == "Other" || a.Count < 1 || a.Cost < a.Count {
+				t.Errorf("%s: unrecognized canonical action %+v", id, a)
+			}
+			total += a.Cost
+		}
+		if total != result.Keys {
+			t.Errorf("%s: %d action keys, verified %d", id, total, result.Keys)
+		}
 		if !result.Verified {
-			t.Errorf("%s: canonical trace did not verify: %s; final=%v", id, result.Reason, result.FinalLines)
+			t.Errorf("%s: canonical trace did not verify: %s", id, result.Reason)
 		} else if result.Keys != content.ParFor(id) || result.Keys != result.Par {
 			t.Errorf("%s: first verified prefix %d, par %d", id, result.Keys, result.Par)
 		}
@@ -80,19 +91,15 @@ func TestRejectsExCommandKeys(t *testing.T) {
 	}
 }
 
-func TestRejectsInstructionLineGoal(t *testing.T) {
-	// The instruction line contains a ★; the product frontend never accepts it.
-	result, err := Run("grid_rush", Input{Keys: []string{"k", "f", "★"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.Verified {
-		t.Fatal("instruction-line target was accepted")
+func TestFirstRowIsPlayable(t *testing.T) {
+	r, err := Run("find_hunter", Input{Keys: []string{"f", "z"}})
+	if err != nil || !r.Verified {
+		t.Fatal(r, err)
 	}
 }
 
 func TestReportsMatchedPrefixLength(t *testing.T) {
-	tr, _ := content.TraceFor("grid_rush")
+	tr, _ := testkit.TraceFor("grid_rush")
 	var keys []string
 	for _, r := range tr.Keys {
 		keys = append(keys, string(r))
@@ -142,7 +149,7 @@ func TestStartPositionIsNotGoal(t *testing.T) {
 }
 
 func TestReportsShortestPrefix(t *testing.T) {
-	tr, _ := content.TraceFor("grid_rush")
+	tr, _ := testkit.TraceFor("grid_rush")
 	var keys []string
 	for _, r := range tr.Keys {
 		keys = append(keys, string(r))

@@ -1,7 +1,7 @@
 -- Drive an actual attached editor; command-line prompts are invisible in headless tests.
 local root = assert(vim.env.PRAXIS_VERIFY_DATA) .. "/ui"
 local function exercise(width, height)
-  local home = root .. "/" .. width
+  local home = root .. "/" .. width .. "x" .. height
   local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "-u", "NONE", "-i", "NONE", "-n" }, {
     rpc = true,
     clear_env = true,
@@ -47,20 +47,35 @@ local function exercise(width, height)
       vim.cmd("runtime plugin/praxis.lua")]],
       {}
     )
-    input(":Praxis<CR>", "Welcome to Praxis")
+    if width < 40 then
+      input(":Praxis<CR>", "Resize to 40")
+      expect("[q] Back")
+      rpc("ui_try_resize", 40, 12)
+      expect("Move to the star")
+    else
+      input(":Praxis<CR>", "Move to the star")
+    end
+    expect("[Enter] Begin")
+    expect("Core · 11 lessons")
     expect("[e] Explore")
+    expect("[q] Back")
     input("h", "Practice help")
-    input("q", "Start Onboarding")
-    input("e", "Praxis Catalog")
-    expect("Grid Rush")
+    input("q", "Begin")
+    input("e", "Move with j/k")
+    expect("Reach the Star")
     input("<CR>", "Retry")
-    input("q", "Praxis Catalog")
+    input("q", "Move with j/k")
     input("q", "So far:")
     input(":Praxis grid_rush<CR>", "Retry")
-    input("jllllll", "Run verified.")
-    expect("Continue")
+    expect("Move to the star.")
+    expect("hjkl")
+    input("jllllll", "Star reached")
+    expect("[Enter] Find the Letter")
+    expect("[q] Back")
+    input("d", "Totals by key")
+    input("q", "Star reached")
     input("q", "So far:")
-    expect("1/3 to advance")
+    expect("One solve per Core lesson")
     expect("[h] Help")
     input("h", "Practice help")
     input("q", "Continue")
@@ -70,13 +85,17 @@ local function exercise(width, height)
     input("\\h", "without touching its edges.")
     rpc("ui_try_resize", width == 40 and 80 or 40, 12)
     expect("without touching its edges.")
-    input("fddiw", "Run verified.")
+    input("fddiw", "Middle word cleared")
     expect("Hints: +1")
-    input(":Praxis trial_find_delete<CR>", "Hint")
+    input(":Praxis trial_log_field<CR>", "Hint")
     input("\\h", "1/3")
     input(":split<CR>", "Practice interrupted")
     input(":close<CR>:Praxis grid_rush<CR>", "Retry")
-    rpc("exec_lua", [[require("praxis.client").send = function() return '{"verified":false}' end]], {})
+    rpc(
+      "exec_lua",
+      [[local c=require("praxis.client"); local orig=c.request; c.request=function(req,cb) if req.op=="complete" then return cb({verified=false,reason="invalid key in log"}) end return orig(req,cb) end]],
+      {}
+    )
     input("jllllll", "No completion was recorded.")
     input(":Praxis absent<CR>", "doesn't exist")
     rpc("set_var", "mapleader", " ")
@@ -90,8 +109,18 @@ local function exercise(width, height)
   assert(ok, err)
   print(("PASS UI %dx%d"):format(width, height))
 end
+exercise(32, 10)
 exercise(40, 12)
+exercise(48, 16)
 exercise(60, 24)
+exercise(79, 24)
 exercise(80, 24)
+exercise(81, 24)
+exercise(103, 30)
+exercise(104, 30)
+exercise(105, 30)
+exercise(160, 48)
+exercise(100, 30)
 exercise(120, 40)
 exercise(160, 16)
+exercise(200, 50)

@@ -1,6 +1,6 @@
 # Praxis
 
-Praxis teaches Vim through short, self-contained challenges: Tutorials, Training, and Trials, all inside Neovim. It is deliberate practice, not a course, and is meant to become a place you return to in order to improve.
+Praxis teaches Vim through short editing tasks in Neovim. Learn a technique, combine it with others and try it on a new document. Both the terminal and plugin keep practice and verified feedback local.
 
 ## Install
 
@@ -14,7 +14,7 @@ The installer verifies the release checksum and asks how you want to practice:
 2. **Neovim plugin** — `:Praxis` in your existing editor
 3. **Both** — share progress across both (default)
 
-It adds nothing behind your back: managed files live under `$XDG_DATA_HOME/praxis-install`, progress lives in `$XDG_DATA_HOME/praxis`, and existing files or another native plugin are never overwritten. Run `sh install.sh --help` for unattended modes, destinations, updates, repair and uninstall. See [INSTALLATION.md](docs/INSTALLATION.md) for every option.
+It adds nothing behind your back: managed files live under `$XDG_DATA_HOME/praxis-install`, progress lives in `$XDG_DATA_HOME/praxis/v0.5`, and existing files or another native plugin are never overwritten. Run `sh install.sh --help` for unattended modes, destinations, updates, repair and uninstall. See [INSTALLATION.md](docs/INSTALLATION.md) for every option.
 
 ### Plugin managers
 
@@ -48,17 +48,19 @@ tar -xzf "praxis-$version-linux-amd64.tar.gz"
 
 To build from source (Go 1.27.5+, Neovim 0.13+), run `go install ./cmd/praxis` from a checkout, or use the repository root directly on Neovim's `runtimepath`. XMake is optional. Linux amd64 is the certified target. Upgrade and uninstall preserve progress.
 
-> **Upgrading from v0.3.x:** progress files are not migrated. Copy your old progress outside the data directory before running `praxis reset`; reset also deletes the recovery copy.
+> **Upgrading to v0.5** starts a fresh practice record. Earlier data stays untouched. There is no importer. Reset only removes the v0.5 record and its recovery copy.
 
 ## Quick Start
 
 Run `praxis` or `praxis play <id>` in a terminal, or `:Praxis` / `:Praxis <id>` inside Neovim. Standalone practice uses clean Neovim without your configuration. Press `q` at the root to quit or return to your previous buffer.
 
-Press Enter to start or continue, `h` for help or `e` to explore. One verified solve of each Core lesson finishes onboarding; the suggested route repeats each exercise until three verified solves.
+The shared Hub adapts to your terminal or editor split. Allow 40 columns by 12 rows for practice. Press Enter to begin with Move to the star or continue, `h` for help or `e` to explore. Begin follows the eleven Core lessons in order, skipping those already solved. After Core, practice returns to the first exercise with fewer than three solves. Earlier solves count.
 
-In Explore, use `j`/`k` and Enter to practice. `[x]` marks exercises solved at least once. Press `f` to filter (try `core todo` or `=diw`) and `c` to clear. Press `m` at home for a seeded Mix.
+In Explore, use `j`/`k` and Enter to practice. `[x]` marks exercises solved at least once. Press `f` to filter (try `core todo` or `=diw`) and `c` to clear. After a solve, Enter follows the matching exercises and returns to the filtered list at the end. Press `m` at home for a seeded Mix. Replay the same order with Enter on the final screen.
 
-Inside a challenge, `<leader>r` retries. Training and Trials offer `<leader>h` for an opt-in hint: the first press previews the cost, the second reveals the text. Run `praxis report` for a private, read-only summary of verified practice, or `praxis doctor` to check an installation.
+A verified result leads with the outcome and the actions you used. Press `d` for a scrollable breakdown, `q` to return, `r` to retry or Enter to continue. Inserted text and search patterns stay out of results and progress. Try the 15 Trials for realistic edits such as restoring a default port or reordering a build pipeline.
+
+The goal and controls stay outside the exercise. Press `<leader>?` for guidance and `<leader>r` for a fresh attempt. Training and Trials offer `<leader>h` for an opt-in hint: the first press previews the cost, the second reveals the text. Run `praxis report` for a private, read-only summary of verified practice, or `praxis doctor` to check an installation.
 
 ## Documentation
 

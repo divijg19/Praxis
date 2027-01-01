@@ -134,8 +134,7 @@ func harnessEnv(binDir, binPath, dataDir string) []string {
 	for _, entry := range os.Environ() {
 		if strings.HasPrefix(entry, "PATH=") ||
 			strings.HasPrefix(entry, "PRAXIS_BIN=") ||
-			strings.HasPrefix(entry, "PRAXIS_VERIFY_DATA=") ||
-			strings.HasPrefix(entry, "PRAXIS_DEV=") {
+			strings.HasPrefix(entry, "PRAXIS_VERIFY_DATA=") {
 			continue
 		}
 		env = append(env, entry)
@@ -144,7 +143,6 @@ func harnessEnv(binDir, binPath, dataDir string) []string {
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"PRAXIS_BIN="+binPath,
 		"PRAXIS_VERIFY_DATA="+dataDir,
-		"PRAXIS_DEV=1",
 	)
 }
 
@@ -178,7 +176,7 @@ func (v *verifier) checkLua() error {
 		// A separate editor and progress directory per file isolate even failed overrides.
 		data := filepath.Join(v.dataDir, filepath.Base(test))
 		env := []string{"HOME=" + data, "XDG_DATA_HOME=" + data, "PATH=" + os.Getenv("PATH"),
-			"PRAXIS_BIN=" + filepath.Join(v.binDir, "praxis")}
+			"PRAXIS_FIXTURES=" + filepath.Join(v.binDir, "..", "exercises.json"), "PRAXIS_BIN=" + filepath.Join(v.binDir, "praxis")}
 		if err := v.runHarness(env, "nvim", "--headless", "-u", "NONE", "-i", "NONE", "-n",
 			"-l", "tools/lua/run.lua", test); err != nil {
 			return err
@@ -257,6 +255,17 @@ func certify(name string) error {
 	}
 	binPath := filepath.Join(v.binDir, "praxis")
 	env := harnessEnv(v.binDir, binPath, v.dataDir)
+	if name != "lint" && name != "format" {
+		fixtures, err := exec.Command("go", "run", "./tools/fixtures").Output()
+		if err != nil {
+			return err
+		}
+		fixturePath := filepath.Join(tmp, "exercises.json")
+		if err = os.WriteFile(fixturePath, fixtures, 0600); err != nil {
+			return err
+		}
+		env = append(env, "PRAXIS_FIXTURES="+fixturePath)
+	}
 
 	steps := []struct {
 		suite, name string

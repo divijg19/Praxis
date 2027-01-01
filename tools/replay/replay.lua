@@ -19,9 +19,10 @@ end
 
 local results = {}
 local descs = {}
+local fixtures = vim.json.decode(table.concat(vim.fn.readfile(assert(vim.env.PRAXIS_FIXTURES)), "\n"))
 
 local function replay(id)
-  local d = client.describe(id)
+  local d = fixtures[id].description
   descs[id] = d
   if type(d) ~= "table" or type(d.content) ~= "table" or #d.content == 0 then
     print("FAIL " .. id .. ": could not describe")
@@ -29,7 +30,7 @@ local function replay(id)
     return
   end
 
-  local tr = client.trace(id)
+  local tr = fixtures[id].trace
   if not tr then
     print("FAIL " .. id .. ": no valid canonical solution trace")
     results[id] = "FAIL"
@@ -125,7 +126,7 @@ local function count(id)
     else
       tutorial_cursor_fail = tutorial_cursor_fail + 1
     end
-  elseif d.layer == "Tutorial" and (d.verify == "buffer" or d.verify == "composite") then
+  elseif d.layer == "Tutorial" and (d.verify == "buffer") then
     if is_pass then
       tutorial_buffer_pass = tutorial_buffer_pass + 1
     else

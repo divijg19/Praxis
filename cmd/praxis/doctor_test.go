@@ -1,10 +1,11 @@
 package main
 
 import (
-	"github.com/divijg19/Praxis/internal/stats"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/divijg19/Praxis/internal/stats"
 )
 
 func TestInstallation(t *testing.T) {

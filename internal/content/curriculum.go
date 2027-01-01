@@ -1,8 +1,6 @@
 package content
 
 import (
-	"sort"
-
 	"github.com/divijg19/Praxis/internal/challenge"
 )
 
@@ -76,22 +74,32 @@ var curriculum = map[string]Metadata{
 	"word_register_hunter":    {"\"a", "store word in register", stageRegisters, nil},
 	"register_replace_hunter": {"\"ap", "replace or duplicate content from named register", stageRegisters, nil},
 	// Training
-	"find_diw_combo":        {"diw", "composite deletion", stageTextObjects, nil},
-	"find_daw_combo":        {"daw", "composite deletion around", stageTextObjects, nil},
-	"find_di_paren_combo":   {"di(", "composite delete inside parens", stageTextObjects, nil},
-	"find_ca_quote_combo":   {"ca\"", "composite change around quotes", stageTextObjects, nil},
-	"find_ciw_combo":        {"ciw", "composite change word", stageEditing, nil},
-	"dw_dot_combo":          {"dw", "composite delete with repeat", stageEditing, nil},
-	"ciw_dot_combo":         {"ciw", "composite change with repeat", stageEditing, nil},
-	"yank_paste_combo":      {"yy", "composite yank and paste", stageRegisters, nil},
-	"dd_paste_combo":        {"dd", "composite cut and paste", stageRegisters, nil},
-	"dd_paste_before_combo": {"dd", "composite cut and paste before", stageRegisters, nil},
+	"find_diw_combo":        {"diw", "deletion", stageTextObjects, nil},
+	"find_daw_combo":        {"daw", "deletion around", stageTextObjects, nil},
+	"find_di_paren_combo":   {"di(", "delete inside parens", stageTextObjects, nil},
+	"find_ca_quote_combo":   {"ca\"", "change around quotes", stageTextObjects, nil},
+	"find_ciw_combo":        {"ciw", "change word", stageEditing, nil},
+	"dw_dot_combo":          {"dw", "delete with repeat", stageEditing, nil},
+	"ciw_dot_combo":         {"ciw", "change with repeat", stageEditing, nil},
+	"yank_paste_combo":      {"yy", "yank and paste", stageRegisters, nil},
+	"dd_paste_combo":        {"dd", "cut and paste", stageRegisters, nil},
+	"dd_paste_before_combo": {"dd", "cut and paste before", stageRegisters, nil},
 	// Trial
-	"trial_find_delete":   {"diw", "recognition: clear a delimited field", stageTextObjects, []string{"find_diw_combo"}},
-	"trial_find_change":   {"ci\"", "recognition: preserve quoted delimiters", stageTextObjects, []string{"find_ca_quote_combo"}},
-	"trial_dot_repeat":    {"dw", "recognition: dot repeat of edit", stageEditing, []string{"dw_dot_combo"}},
-	"trial_delete_choice": {"daw", "recognition: around word", stageTextObjects, []string{"find_diw_combo", "find_daw_combo"}},
-	"trial_repeat_choice": {"dw/ciw", "recognition: repeat vs re-execute", stageEditing, []string{"dw_dot_combo", "ciw_dot_combo"}},
+	"trial_log_field":         {"diw", "Find the field, then clear its contents.", stageTextObjects, []string{"find_diw_combo"}},
+	"trial_status":            {"ci\"", "Change the text inside the quotes.", stageTextObjects, []string{"find_ca_quote_combo"}},
+	"trial_filename":          {"dw", "Repeat a word deletion with the dot command.", stageEditing, []string{"dw_dot_combo"}},
+	"trial_title":             {"daw", "Remove a word with its adjacent space.", stageTextObjects, []string{"find_diw_combo", "find_daw_combo"}},
+	"trial_jobs":              {"ciw", "Change one value and repeat the edit on each remaining line.", stageEditing, []string{"dw_dot_combo", "ciw_dot_combo"}},
+	"trial_config_value":      {"ci\"", "Replace the value while keeping the quotes.", stageTextObjects, []string{"find_ca_quote_combo"}},
+	"trial_csv_field":         {"diw", "Clear one field while preserving both commas.", stageTextObjects, []string{"find_diw_combo"}},
+	"trial_argument_clear":    {"di(", "Clear the argument inside the parentheses.", stageTextObjects, []string{"find_di_paren_combo"}},
+	"trial_heading_cleanup":   {"daw", "Remove the word and its following space.", stageTextObjects, []string{"find_daw_combo"}},
+	"trial_services":          {"ciw", "Repeat the change only on matching lines.", stageEditing, []string{"ciw_dot_combo"}},
+	"trial_setup_order":       {"dd", "Cut a line and put it below the next call.", stageRegisters, []string{"dd_paste_combo"}},
+	"trial_mirror_timeout":    {"yy", "Copy a line and put it under the other header.", stageRegisters, []string{"yank_paste_combo"}},
+	"trial_log_order":         {"dd", "Cut the early event and put it above the first line.", stageRegisters, []string{"dd_paste_before_combo"}},
+	"trial_preserve_original": {"\"a", "Keep the original in a named register while deleting the local value.", stageRegisters, []string{"yank_paste_combo", "dd_paste_before_combo"}},
+	"trial_pipeline_reorder":  {"dd", "Cut the build step and put it before the checks.", stageRegisters, []string{"dd_paste_combo"}},
 }
 
 // coreTutorials is the irreducible onboarding: the few exercises that must be
@@ -148,9 +156,57 @@ func Tier(id string) string {
 // CoreTutorialIDs returns the mandatory onboarding challenge IDs.
 func CoreTutorialIDs() []string {
 	ids := make([]string, 0, len(coreTutorials))
-	for id := range coreTutorials {
-		ids = append(ids, id)
+	for _, id := range allIDs {
+		if isCoreTutorial(id) {
+			ids = append(ids, id)
+		}
 	}
-	sort.Strings(ids)
 	return ids
 }
+
+// Authored compositions describe instructional coverage, never required learner input.
+var operations = map[string][]string{
+	"find_diw_combo":          {"f", "diw"},
+	"find_daw_combo":          {"f", "daw"},
+	"find_di_paren_combo":     {"f", "di("},
+	"find_ca_quote_combo":     {"f", `ca"`},
+	"find_ciw_combo":          {"f", "ciw"},
+	"dw_dot_combo":            {"dw", "."},
+	"ciw_dot_combo":           {"ciw", "w", "."},
+	"yank_paste_combo":        {"yy", "j", "p"},
+	"dd_paste_combo":          {"j", "dd", "p"},
+	"dd_paste_before_combo":   {"j", "dd", "P"},
+	"trial_log_field":         {"f", "diw"},
+	"trial_status":            {`ci"`},
+	"trial_filename":          {"dw", ".", "."},
+	"trial_title":             {"w", "daw"},
+	"trial_jobs":              {"$", "ciw", "j", "$", ".", "j", "$", "."},
+	"trial_config_value":      {"ci\""},
+	"trial_csv_field":         {"f", "diw"},
+	"trial_argument_clear":    {"f", "di("},
+	"trial_heading_cleanup":   {"w", "daw"},
+	"trial_services":          {"$", "ciw", "j", "$", "."},
+	"trial_setup_order":       {"j", "dd", "p"},
+	"trial_mirror_timeout":    {"yy", "j", "p"},
+	"trial_log_order":         {"dd", "k", "P"},
+	"trial_preserve_original": {"\"a", "yy", "j", "dd", "\"a", "P"},
+	"trial_pipeline_reorder":  {"dd", "p"},
+}
+
+func Prerequisites(id string) []string {
+	var deps []string
+	for _, op := range operations[id] {
+		deps = append(deps, teachers[op])
+	}
+	return deps
+}
+
+var teachers = func() map[string]string {
+	out := map[string]string{"p": "yank_line_hunter", "k": "put_before_hunter", "$": "delete_to_end_hunter"}
+	for _, c := range exercises {
+		if c.Layer == challenge.LayerTutorial {
+			out[curriculum[c.ID].Concept] = c.ID
+		}
+	}
+	return out
+}()
