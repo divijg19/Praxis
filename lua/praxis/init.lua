@@ -53,15 +53,7 @@ function M.open(id)
   if id and id ~= "" then
     require("praxis.challenge").open(id)
   else
-    local status, problem = client.status()
-    if not status then
-      require("praxis.ui").recovery(
-        "Praxis couldn't read your progress.",
-        { problem, "", navigation.exit_label() }
-      )
-    else
-      require("praxis.hub").open(status)
-    end
+    client.load({ op = "home" }, nil, require("praxis.hub").open)
   end
 end
 

@@ -27,7 +27,7 @@ for dir in $PATH; do
 done
 IFS=$old_ifs
 export PATH="$clean_path"
-unset PRAXIS_BIN PRAXIS_PACKAGE_DIR PRAXIS_INSTALL_DIR PRAXIS_CHALLENGE PRAXIS_DEV
+unset PRAXIS_BIN PRAXIS_PACKAGE_DIR PRAXIS_INSTALL_DIR PRAXIS_CHALLENGE
 unset PRAXIS_PROTOCOL PRAXIS_ERRORS GH_TOKEN GITHUB_TOKEN
 
 script="$work/install.sh"
@@ -65,11 +65,13 @@ esac
         -c "luafile $root/tools/installer/verify-plugin.lua" -c 'cquit 1'
 )
 
-mkdir -p "$XDG_DATA_HOME/praxis"
+mkdir -p "$XDG_DATA_HOME/praxis/v0.5"
+printf 'current\n' >"$XDG_DATA_HOME/praxis/v0.5/progress.json"
 printf 'preserved\n' >"$XDG_DATA_HOME/praxis/progress.json"
 sh "$script" --uninstall --yes
 test ! -e "$home/bin/praxis"
 test ! -e "$XDG_DATA_HOME/nvim/site/pack/praxis/start/praxis"
 test ! -e "$XDG_DATA_HOME/praxis-install"
 test "$(cat "$XDG_DATA_HOME/praxis/progress.json")" = preserved
+test "$(cat "$XDG_DATA_HOME/praxis/v0.5/progress.json")" = current
 printf 'PASS %s installation, plugin practice, offline uninstall and progress preservation (%s)\n' "$mode" "$version"

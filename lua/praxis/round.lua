@@ -6,21 +6,42 @@ local function page(lines)
   return ui.page("Praxis Round", lines)
 end
 
-local function preview(seed, count)
-  local items, problem = client.items({ "round", seed, "--count", count, "--json" })
-  if not items or #items ~= tonumber(count) then
-    return page({ problem or "Invalid round response.", "[q] Back" })
-  end
+local function preview(items, seed, total)
   local function show(index)
-    if index > #items then
-      page({ "Round complete.", "Seed: " .. seed, "[q] Home" })
+    local done = index > #items
+    local opts = ui.card("Praxis Round", function(add, size)
+      add(
+        done and "Round complete." or ("Practice Round  %d/%d"):format(index, #items),
+        done and "Complete" or "Title"
+      )
+      add(ui.fit("Seed: " .. seed, size.width), "Muted")
+      if done then
+        add((#items .. " of " .. #items .. " solved"), "Section")
+        add("[Enter] Replay   [m] New   [q] Home")
+        return
+      end
+      add("[Enter] Begin or resume   [q] Back")
+      for i, item in ipairs(items) do
+        local marker = i == index and ">" or i < index and "x" or " "
+        add(
+          ui.fit(("%s %d  %s"):format(marker, i, item.name), size.width),
+          i == index and "Selected" or i < index and "Complete" or nil
+        )
+      end
+    end)
+    if done then
+      vim.keymap.set("n", "<CR>", function()
+        if not ui.size().small then
+          show(1)
+        end
+      end, opts)
+      vim.keymap.set("n", "m", function()
+        if not ui.size().small then
+          M.prompt(total)
+        end
+      end, opts)
       return
     end
-    local lines = { "Practice Round", "[Enter] Begin or resume   [q] Back", "Seed: " .. seed }
-    for i, item in ipairs(items) do
-      table.insert(lines, ("%s %d  %s"):format(i == index and ">" or " ", i, item.name))
-    end
-    local opts = page(lines)
     vim.api.nvim_win_set_cursor(0, { 3 + index, 0 })
     local function start(i)
       if not items[i] then
@@ -30,10 +51,12 @@ local function preview(seed, count)
         show(i)
       end, function()
         start(i + 1)
-      end)
+      end, { next = items[i + 1], finish = "Finish round", position = ("Mix %d/%d"):format(i, #items) })
     end
     vim.keymap.set("n", "<CR>", function()
-      start(index)
+      if not ui.size().small then
+        start(index)
+      end
     end, opts)
   end
   show(1)
@@ -56,7 +79,11 @@ function M.prompt(total)
       if not count:match("^%d+$") or tonumber(count) < 1 or tonumber(count) > total then
         return page({ "Choose a count between 1 and " .. total .. ".", "[q] Back" })
       end
-      preview(seed, count)
+      client.load({ op = "mix", seed = seed, count = tonumber(count) }, function()
+        require("praxis").open()
+      end, function(items)
+        preview(items, seed, total)
+      end)
     end)
   end)
 end

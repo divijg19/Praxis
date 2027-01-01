@@ -12,14 +12,22 @@ vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
     if
       vim.b.praxis_owned
-      and vim.tbl_contains(vim.api.nvim_buf_get_lines(0, 0, -1, false), "Welcome to Praxis.")
+      and vim.tbl_contains(vim.api.nvim_buf_get_lines(0, 0, -1, false), "Move to the star")
     then
       welcomed = true
     end
   end,
 })
-vim.api.nvim_feedkeys(":Praxis\r:Praxis find_hunter\r", "mtx", false)
-assert(welcomed, "bare command did not open onboarding")
-assert(vim.b.praxis_owned and vim.fn.bufname():find("Find Hunter", 1, true))
+vim.api.nvim_feedkeys(":Praxis\r", "mtx", false)
+assert(
+  vim.wait(4000, function()
+    return welcomed
+  end),
+  "bare command did not open onboarding"
+)
+vim.cmd("Praxis find_hunter")
+assert(vim.wait(4000, function()
+  return vim.b.praxis_owned and vim.fn.bufname():find("Find the Letter", 1, true)
+end))
 print("PASS native package, deferred startup, existing init.lua, PATH and :Praxis")
 vim.cmd("qa!")

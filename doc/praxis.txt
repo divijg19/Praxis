@@ -22,19 +22,30 @@ CONTROLS                                                *praxis-controls*
 Home: <Enter> starts or continues, e explores, m mixes, h opens help,
 r reviews when available and q returns to your previous buffer.
 Explore: j/k move, f filters (try core todo or =diw), c clears.
-Mix: choose a seed and count, then press <Enter> to start a round.
+Continue visits unsolved Core lessons first, then practices each to three solves.
+In filtered practice <Enter> advances through matches and returns to the
+refreshed list at the end. Mix previews a seeded round. After the round,
+<Enter> replays the order and m starts a new Mix.
 
 PRACTICE                                *praxis-practice* *praxis-hints*
 
-Use typed Vim keys. <Leader>r retries; q leaves practice. In Training
+The goal and actions stay outside the document. Use <Leader>? to show
+or hide guidance. Type Vim keys. <Leader>r retries. q leaves practice.
+In Training
 and Trials <Leader>h previews a hint's cost. Press again to reveal it.
 On success r retries and <Enter> continues. Default <Leader> is backslash.
+Press d on a result for Details. Scroll with Vim motions and press q to
+return. Details shows verified actions, costs, key totals and any marks.
+Inserted text and search terms stay private. Allow 40 columns by 12 rows.
 
 PROGRESS                                                *praxis-progress*
 
 One verified solve per Core lesson completes onboarding. The suggested
 route moves on after three per exercise. Explore is always available.
-Progress lives in $XDG_DATA_HOME/praxis or ~/.local/share/praxis.
+Progress lives in $XDG_DATA_HOME/praxis/v0.5 or
+~/.local/share/praxis/v0.5. Earlier records stay untouched.
+Press q to leave during verification. A lost response can recover
+saved totals without the original action breakdown.
 
 TROUBLESHOOTING                                  *praxis-troubleshooting*
 

@@ -9,18 +9,16 @@ import (
 	"github.com/divijg19/Praxis/internal/stats"
 )
 
-func tutorialProgress(p stats.Progress) (done, total int) {
-	for _, id := range content.CoreTutorialIDs() {
-		total++
-		if p.Entries[id].Completions > 0 {
-			done++
-		}
+func nextID() string {
+	item := practiceStatus(loadOrFail()).Next
+	if item == nil {
+		return ""
 	}
-	return done, total
+	return item.ID
 }
 
 func next() {
-	id := stats.NextChallenge(loadOrFail(), content.IDs())
+	id := nextID()
 	if id != "" {
 		fmt.Println(id)
 	}
@@ -28,7 +26,7 @@ func next() {
 
 func reset(confirmed bool) {
 	if !confirmed {
-		fmt.Print("This will erase all Praxis progress and its recovery backup.\n\nType RESET to continue: ")
+		fmt.Print("This will erase v0.5 progress and its recovery backup.\n\nType RESET to continue: ")
 		var input string
 		if _, err := fmt.Scanln(&input); err != nil || input != "RESET" {
 			fmt.Println("Reset cancelled.")
@@ -59,6 +57,13 @@ func statsForID(id string) {
 
 func statsJSON() {
 	p := loadOrFail()
+	for id, entry := range p.Entries {
+		entry.Attempt = ""
+		p.Entries[id] = entry
+	}
+	for i := range p.Events {
+		p.Events[i].Attempt = ""
+	}
 	if err := json.NewEncoder(os.Stdout).Encode(p); err != nil {
 		fmt.Fprintln(os.Stderr, "stats failed:", err)
 		os.Exit(1)

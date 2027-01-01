@@ -48,9 +48,6 @@ func buildReport(p stats.Progress) reportData {
 		}
 	}
 	for _, e := range p.Events {
-		if !e.Verified {
-			continue
-		}
 		data.Runs++
 		if e.Marks >= 1 && e.Marks <= 3 {
 			data.Marks[strconv.Itoa(e.Marks)]++

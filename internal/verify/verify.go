@@ -24,12 +24,11 @@ type Input struct {
 }
 
 type Result struct {
-	Verified   bool     `json:"verified"`
-	Reason     string   `json:"reason"`
-	Keys       int      `json:"keys"`
-	Edits      int      `json:"edits"`
-	Par        int      `json:"par"`
-	FinalLines []string `json:"final_lines,omitempty"`
+	Actions  []Action `json:"actions,omitempty"`
+	Verified bool     `json:"verified"`
+	Reason   string   `json:"reason"`
+	Keys     int      `json:"keys"`
+	Par      int      `json:"par"`
 }
 
 // Neovim translates each allowed name to a single editor key.
@@ -118,9 +117,15 @@ func Run(id string, in Input) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("read verdict: %w", err)
 	}
-	var result Result
+	var result struct {
+		Result
+		Modes []string
+	}
 	if err := json.Unmarshal(data, &result); err != nil {
 		return Result{}, fmt.Errorf("decode verdict: %w", err)
 	}
-	return result, nil
+	if result.Verified && result.Keys > 0 && result.Keys <= len(in.Keys) {
+		result.Actions = describeActions(in.Keys[:result.Keys], result.Modes)
+	}
+	return result.Result, nil
 }

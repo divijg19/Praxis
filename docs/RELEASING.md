@@ -6,7 +6,7 @@
 
 ## Version and commit flow
 
-Releases use stable tags `vX.Y.Z`. Branches, tags and assets must agree:
+Keep `dev` as the permanent working branch. Start each release at the previous verified merge on `main`. Releases use stable tags `vX.Y.Z`. Branches, tags and assets must agree:
 
 1. **Certify locally:** `go run ./tools/verify`, `go test -race ./...`, `bash tools/package.sh vX.Y.Z /tmp/praxis-dist`, and `bash tools/installer/smoke.sh local vX.Y.Z /tmp/praxis-dist`.
 2. **Document:** update user-facing docs and guards for any behavior or content change.

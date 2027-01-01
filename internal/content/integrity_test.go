@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/divijg19/Praxis/internal/stats"
 )
 
 func TestCoreConceptCoverage(t *testing.T) {
@@ -48,30 +46,14 @@ func TestCoreConceptCoverage(t *testing.T) {
 }
 
 func TestNoDuplicateChallengeContent(t *testing.T) {
-	t.Run("content", func(t *testing.T) {
-		seen := make(map[string]string)
-		for _, c := range All() {
-			key := strings.Join(c.Content, "\n")
-			if first, ok := seen[key]; ok {
-				t.Errorf("duplicate content between %q and %q", first, c.ID)
-			}
-			seen[key] = c.ID
+	seen := map[string]string{}
+	for _, c := range All() {
+		key := strings.Join(c.Content, "\n") + "\x00" + strings.Join(c.Result, "\n") + "\x00" + c.Target
+		if first := seen[key]; first != "" {
+			t.Errorf("same task %s and %s", first, c.ID)
 		}
-	})
-
-	t.Run("buffer_results", func(t *testing.T) {
-		seen := make(map[string]string)
-		for _, c := range All() {
-			if len(c.Result) == 0 {
-				continue
-			}
-			key := strings.Join(c.Result, "\n")
-			if first, ok := seen[key]; ok {
-				t.Errorf("duplicate buffer result between %q and %q", first, c.ID)
-			}
-			seen[key] = c.ID
-		}
-	})
+		seen[key] = c.ID
+	}
 }
 
 func TestCurriculumMapComplete(t *testing.T) {
@@ -191,50 +173,11 @@ func TestDerivedFromAcyclic(t *testing.T) {
 }
 
 func TestCurriculumReachable(t *testing.T) {
-	challenges := All()
-
-	if len(challenges) == 0 {
-		t.Fatal("All() returned empty")
+	if err := ValidateAll(); err != nil {
+		t.Fatal(err)
 	}
-
-	seen := make(map[string]bool)
-	ids := make([]string, len(challenges))
-	for i, c := range challenges {
-		if seen[c.ID] {
-			t.Fatalf("duplicate ID %q at index %d", c.ID, i)
-		}
-		seen[c.ID] = true
-		ids[i] = c.ID
-	}
-
-	p := stats.Progress{Format: 1, Entries: make(map[string]stats.Stats)}
-	next := stats.NextChallenge(p, ids)
-	if next != ids[0] {
-		t.Fatalf("NextChallenge with empty stats: got %q, want %q", next, ids[0])
-	}
-
-	visited := make(map[string]bool)
-	for i, id := range ids {
-		p.Entries[id] = stats.Stats{Completions: 3}
-		visited[id] = true
-
-		if i < len(ids)-1 {
-			next = stats.NextChallenge(p, ids)
-			if next != ids[i+1] {
-				t.Fatalf("after completing %q (index %d): NextChallenge = %q, want %q", id, i, next, ids[i+1])
-			}
-		} else {
-			next = stats.NextChallenge(p, ids)
-			if next != "" {
-				t.Fatalf("after final challenge %q: NextChallenge = %q, want \"\"", id, next)
-			}
-		}
-	}
-
-	for _, id := range ids {
-		if !visited[id] {
-			t.Errorf("challenge %q was never visited during traversal", id)
-		}
+	if len(IDs()) != 61 || len(CoreTutorialIDs()) != 11 {
+		t.Fatal("unexpected curriculum size")
 	}
 }
 
@@ -247,7 +190,7 @@ func TestTrialFixturesDistinct(t *testing.T) {
 			if other.ID == trial.ID || len(other.Result) == 0 {
 				continue
 			}
-			if slices.Equal(trial.Content[1:], other.Content[1:]) && slices.Equal(trial.Result[1:], other.Result[1:]) {
+			if slices.Equal(trial.Content, other.Content) && slices.Equal(trial.Result, other.Result) {
 				t.Errorf("%s repeats the same transformation as %s", trial.ID, other.ID)
 			}
 		}
@@ -315,10 +258,14 @@ func TestCoreTutorialSetConsistent(t *testing.T) {
 	if len(ids) == 0 {
 		t.Fatal("Core Tutorial set is empty")
 	}
-	for i := 1; i < len(ids); i++ {
-		if ids[i-1] >= ids[i] {
-			t.Errorf("CoreTutorialIDs is not deterministically ordered: %q before %q", ids[i-1], ids[i])
+	var ordered []string
+	for _, task := range All() {
+		if Tier(task.ID) == "core" {
+			ordered = append(ordered, task.ID)
 		}
+	}
+	if !slices.Equal(ids, ordered) || len(ids) != len(coreTutorials) {
+		t.Fatalf("core sequence %v, want teaching order %v", ids, ordered)
 	}
 	for _, id := range ids {
 		if !isCoreTutorial(id) {

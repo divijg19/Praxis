@@ -31,7 +31,7 @@ local autocmd = vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
     if vim.b.praxis_owned then
       for _, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
-        if line:find("Welcome to Praxis.", 1, true) then
+        if line:find("Move to the star", 1, true) then
           welcomed = true
         end
       end

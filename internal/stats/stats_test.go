@@ -18,10 +18,10 @@ func writeProgress(t *testing.T, data string) {
 	t.Helper()
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
-	if err := os.MkdirAll(filepath.Join(d, "praxis"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(d, "praxis", "v0.5"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(d, "praxis", "progress.json"), []byte(data), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "praxis", "v0.5", "progress.json"), []byte(data), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -42,7 +42,10 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
 	p := empty()
-	p.Entries["grid_rush"] = Stats{Starts: 2, Completions: 1, BestKeys: 5, BestEdits: 1, BestMarks: 3}
+	StartInteractive(&p, "grid_rush")
+	if _, _, err := Complete(&p, Event{ID: "grid_rush", Keys: 5, Par: 7, Verified: true}); err != nil {
+		t.Fatal(err)
+	}
 	if err := Save(p); err != nil {
 		t.Fatal(err)
 	}
@@ -59,8 +62,8 @@ func TestCorruptAndUnsupportedRejected(t *testing.T) {
 	for _, tc := range []struct{ data, want string }{
 		{`{broken`, "corrupt"},
 		{`{"format":99,"entries":{}}`, "format 99"},
-		{`{"format":1,"entries":{"a":{"starts":-1}}}`, "negative"},
-		{`{"format":1,"events_trimmed":-1}`, "negative"},
+		{`{"format":2,"entries":{"a":{"starts":-1}}}`, "negative"},
+		{`{"format":2,"events_trimmed":-1}`, "negative"},
 	} {
 		writeProgress(t, tc.data)
 		_, err := Load()
@@ -85,6 +88,7 @@ func TestWriterProcess(t *testing.T) {
 	case "write":
 		if err := Mutate(func(p *Progress) error {
 			Start(p, "grid_rush")
+			StartInteractive(p, "find_diw_combo")
 			RevealHint(p, "find_diw_combo", 1)
 			_, _, err := Complete(p, Event{ID: "grid_rush", Keys: 7, Par: 7, Verified: true})
 			return err
@@ -187,7 +191,7 @@ func TestCompleteRejectsUnverified(t *testing.T) {
 
 func TestCompleteUsesGoMarks(t *testing.T) {
 	p := empty()
-	s, marks, err := Complete(&p, Event{ID: "grid_rush", Keys: 7, Par: 5, Marks: 99, Edits: 1, Verified: true})
+	s, marks, err := Complete(&p, Event{ID: "grid_rush", Keys: 7, Par: 5, Marks: 99, Verified: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +212,7 @@ func TestResetRemovesBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"progress.json", "progress.json.corrupt"} {
-		p := filepath.Join(os.Getenv("XDG_DATA_HOME"), "praxis", name)
+		p := filepath.Join(os.Getenv("XDG_DATA_HOME"), "praxis", "v0.5", name)
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
 			t.Errorf("%s still exists after reset", name)
 		}

@@ -1,20 +1,20 @@
-local check, press, screen = ...
+local check, press, screen, D = ...
 local client = require("praxis.client")
 local input = require("praxis.input")
-local items = assert(client.json({ "catalog", "--json" }))
+local items = vim.json.decode(D.read("catalog", "--progress"))
 local function progress()
-  return table.concat(client.systemlist({ "stats", "--json" }))
+  return D.read("stats", "--json")
 end
 local before = progress()
-require("praxis").open()
+D.open()
 press("e")
 local catalog = vim.api.nvim_get_current_buf()
 local rows = vim.api.nvim_buf_get_lines(catalog, 0, -1, false)
 local selectable = {}
 for row, line in ipairs(rows) do
-  if line:match("^%[ %] ") then
+  if line:match("^..%[ %] ") then
     table.insert(selectable, row)
-    check("published order " .. row, line:sub(5) == items[#selectable].name)
+    check("published order " .. row, line:find(items[#selectable].name, 7, true) == 7)
   else
     vim.api.nvim_win_set_cursor(0, { row, 0 })
     press("<CR>")
@@ -23,7 +23,6 @@ for row, line in ipairs(rows) do
 end
 check("complete catalog", #selectable == #items and #items > 0)
 press("gg")
-press("j")
 check("first from title", vim.api.nvim_win_get_cursor(0)[1] == selectable[1])
 press("4j")
 check("count skips headings", vim.api.nvim_win_get_cursor(0)[1] == selectable[5])
@@ -35,18 +34,18 @@ check("arrow from end", vim.api.nvim_win_get_cursor(0)[1] == selectable[#items -
 press("<Down>")
 check("arrow to end", vim.api.nvim_win_get_cursor(0)[1] == selectable[#items])
 press("q")
-check("browsing is inert", before == progress() and screen():find("Welcome to Praxis"))
+check("browsing is inert", before == progress() and screen():find("Move to the star"))
 press("e")
 for i, item in ipairs(items) do
   vim.cmd("normal! zz")
   local top = vim.fn.winsaveview().topline
-  local desc = assert(client.describe(item.id))
+  local desc = assert(D.fixtures[item.id].description)
   press("<CR>")
   check("open " .. item.id, input.check_buffer(0, desc.content))
   if i == 1 then
     press("jllllll")
     vim.cmd("doautocmd CursorMoved")
-    check("catalog controls excluded", screen():find("Run verified", 1, true))
+    check("catalog controls excluded", screen():find("Star reached", 1, true))
   end
   press("q")
   check("return " .. item.id, vim.api.nvim_win_get_cursor(0)[1] == selectable[i])
@@ -58,8 +57,8 @@ for i, item in ipairs(items) do
 end
 press("q")
 check("return to Hub", screen():find("So far: 1 challenge completed", 1, true))
-client.json = function()
-  return { items[1], items[1] }
+vim.system = function(_, _, callback)
+  callback({ code = 0, signal = 0, stdout = vim.json.encode({ items[1], items[1] }) })
 end
 press("e")
-check("reject duplicate identity", screen():find("Invalid catalog response", 1, true))
+check("reject duplicate identity", screen():find("invalid response", 1, true))

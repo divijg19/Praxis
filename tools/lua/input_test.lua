@@ -1,4 +1,4 @@
-local check, press, screen = ...
+local check, press, screen, D = ...
 
 local input = require("praxis.input")
 local buf = vim.api.nvim_get_current_buf()
@@ -12,22 +12,22 @@ check(
   vim.deep_equal(capture.stop().keys, { "i", "α", "β", "<BS>", "\27", "u", "\18" })
 )
 local function solve(id, keys)
-  require("praxis").open(id)
+  D.open(id)
   press(keys)
   vim.cmd("doautocmd CursorMoved")
   vim.cmd("doautocmd TextChanged")
-  check(id .. " via " .. keys, screen():find("Run verified.", 1, true))
+  check(id .. " via " .. keys, screen():find(D.fixtures[id].description.outcome, 1, true))
 end
 solve("grid_rush", "<Down>6<Right>")
 solve("grid_rush", "v<Esc>j6l")
 solve("slash_hunter", "/x<Esc>/z<CR>")
 solve("delete_line_hunter", "xujdd")
-require("praxis").open("delete_line_hunter")
+D.open("delete_line_hunter")
 press("jddu<C-R>")
 vim.cmd("doautocmd TextChanged")
 check("unsupported redo explains retry", screen():find("Retry with typed Vim keys", 1, true))
 vim.keymap.set("n", "ZZZ", "j6l")
-require("praxis").open("grid_rush")
+D.open("grid_rush")
 press("ZZZ")
 vim.cmd("doautocmd CursorMoved")
 check("mapping cannot substitute for typed solution", screen():find("No completion was recorded.", 1, true))

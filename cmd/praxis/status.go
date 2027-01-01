@@ -10,6 +10,7 @@ import (
 )
 
 type destination struct {
+	Goal        string `json:"goal"`
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Layer       string `json:"layer"`
@@ -42,26 +43,44 @@ func practiceStatus(p stats.Progress) snapshot {
 	var s snapshot
 	s.Protocol = frontendProtocol
 	s.PracticeTarget = stats.PracticeTarget
-	s.Onboarding.Completed, s.Onboarding.Total = tutorialProgress(p)
-	s.Onboarding.Complete = s.Onboarding.Completed == s.Onboarding.Total
 	s.Catalog.Total = len(ids)
-	s.Mastery = stats.MasteryDistribution(p, ids)
+	s.Mastery = map[string]int{"Unseen": 0, "Learning": 0, "Practiced": 0, "Experienced": 0}
+	var lesson, practice string
 	for _, id := range ids {
 		entry := p.Entries[id]
+		s.Mastery[stats.MasteryTier(entry)]++
 		if entry.Completions > 0 {
 			s.Catalog.Completed++
 		}
 		s.Starts += entry.Starts
+		if content.Tier(id) == "core" {
+			s.Onboarding.Total++
+			if entry.Completions > 0 {
+				s.Onboarding.Completed++
+			} else if lesson == "" {
+				lesson = id
+			}
+		}
+		if practice == "" && entry.Completions < stats.PracticeTarget {
+			practice = id
+		}
+	}
+	s.Onboarding.Complete = lesson == ""
+	if lesson == "" {
+		lesson = practice
 	}
 	target := func(id string) *destination {
 		if id == "" {
 			return nil
 		}
 		d, _ := content.DescriptionFor(id)
-		return &destination{ID: id, Name: d.Name, Layer: d.Layer, Stage: d.Stage,
+		if d.Layer == "Trial" {
+			d.Stage = ""
+		}
+		return &destination{Goal: d.Goal, ID: id, Name: d.Name, Layer: d.Layer, Stage: d.Stage,
 			Tier: content.Tier(id), Completions: p.Entries[id].Completions}
 	}
-	s.Next = target(stats.NextChallenge(p, ids))
+	s.Next = target(lesson)
 	s.Review = target(stats.RecommendedReview(p, ids))
 	return s
 }

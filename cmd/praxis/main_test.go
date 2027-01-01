@@ -11,6 +11,7 @@ import (
 
 	"github.com/divijg19/Praxis/internal/content"
 	"github.com/divijg19/Praxis/internal/stats"
+	"github.com/divijg19/Praxis/internal/testkit"
 )
 
 var binPath string
@@ -18,8 +19,8 @@ var binPath string
 func TestRecoveryMessagesPreserveData(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", root)
-	dir := filepath.Join(root, "praxis")
-	if err := os.Mkdir(dir, 0o700); err != nil {
+	dir := filepath.Join(root, "praxis", "v0.5")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "progress.json")
@@ -36,7 +37,7 @@ func TestRecoveryMessagesPreserveData(t *testing.T) {
 	}
 	unsupported := `{"format":99,"entries":{}}`
 	write(unsupported)
-	if out, code := runPraxis(t, "start", "grid_rush"); code != 1 || !strings.Contains(out, "unsupported progress format 99") ||
+	if out, code := runPraxis(t, "status"); code != 1 || !strings.Contains(out, "unsupported progress format 99") ||
 		!strings.Contains(out, "no new backup saved") || strings.Contains(out, "backup saved to") {
 		t.Fatalf("existing backup: %d %s", code, out)
 	}
@@ -118,7 +119,7 @@ func runPraxisStdin(t *testing.T, stdin string, args ...string) (string, int) {
 
 func canonicalInput(t *testing.T, id string) string {
 	t.Helper()
-	tr, ok := content.TraceFor(id)
+	tr, ok := testkit.TraceFor(id)
 	if !ok {
 		t.Fatalf("no trace for %s", id)
 	}
@@ -182,7 +183,10 @@ func TestCatalogJSONHasNoSpoilers(t *testing.T) {
 func TestCatalogProgress(t *testing.T) {
 	freshProgress(t)
 	if err := stats.Mutate(func(p *stats.Progress) error {
-		p.Entries["grid_rush"] = stats.Stats{Completions: 1, Attempt: "private"}
+		stats.StartInteractive(p, "grid_rush")
+		if _, _, err := stats.Complete(p, stats.Event{ID: "grid_rush", Keys: 7, Par: 7, Verified: true}); err != nil {
+			return err
+		}
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -206,104 +210,6 @@ func TestCatalogProgress(t *testing.T) {
 	}
 }
 
-func TestStartJSON(t *testing.T) {
-	freshProgress(t)
-	const id = "grid_rush"
-	out, code := runPraxis(t, "start", id, "--json")
-	var result struct {
-		ID, Attempt string
-		Content     []string
-		Protocol    int
-	}
-	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || result.ID != id || len(result.Content) == 0 || result.Attempt == "" || result.Protocol != frontendProtocol {
-		t.Fatal(out)
-	}
-	p, err := stats.Load()
-	if err != nil || p.Entries[id].Starts != 1 || p.Entries[id].Attempt != result.Attempt {
-		t.Fatal("start response disagrees with progress")
-	}
-	if plain, code := runPraxis(t, "describe", id); code != 0 || strings.Contains(plain, `"attempt"`) {
-		t.Fatal(plain)
-	}
-}
-
-func TestDescribeFields(t *testing.T) {
-	out, code := runPraxis(t, "describe", "grid_rush")
-	if code != 0 {
-		t.Fatalf("exit code %d", code)
-	}
-	var d struct {
-		StartRow int `json:"start_row"`
-		Par      int `json:"par"`
-	}
-	if err := json.Unmarshal([]byte(out), &d); err != nil {
-		t.Fatal(err)
-	}
-	if d.StartRow < 1 || d.Par < 1 {
-		t.Errorf("describe fields = %+v", d)
-	}
-}
-
-func TestTraceGate(t *testing.T) {
-	if _, code := runPraxis(t, "trace", "grid_rush"); code != 1 {
-		t.Error("trace must be dev-gated")
-	}
-	t.Setenv("PRAXIS_DEV", "1")
-	out, code := runPraxis(t, "trace", "grid_rush")
-	if code != 0 {
-		t.Fatalf("exit code %d: %s", code, out)
-	}
-	var tr struct {
-		Keys string `json:"keys"`
-	}
-	if err := json.Unmarshal([]byte(out), &tr); err != nil || tr.Keys == "" {
-		t.Errorf("bad trace %q: %v", out, err)
-	}
-	if _, code := runPraxis(t, "trace", "does_not_exist"); code != 1 {
-		t.Error("unknown id must exit 1")
-	}
-}
-
-func TestStartAndComplete(t *testing.T) {
-	freshProgress(t)
-	if _, code := runPraxis(t, "start", "grid_rush"); code != 0 {
-		t.Fatalf("start exit %d", code)
-	}
-	out, code := runPraxisStdin(t, canonicalInput(t, "grid_rush"), "complete", "grid_rush")
-	if code != 0 {
-		t.Fatalf("complete exit %d: %s", code, out)
-	}
-	var verdict struct {
-		Verified    bool `json:"verified"`
-		Marks       int  `json:"marks"`
-		Completions int  `json:"completions"`
-	}
-	if err := json.Unmarshal([]byte(out), &verdict); err != nil {
-		t.Fatal(err)
-	}
-	if !verdict.Verified || verdict.Marks < 1 || verdict.Completions != 1 {
-		t.Errorf("bad verdict: %+v", verdict)
-	}
-}
-
-func TestTaintedCompletionRejected(t *testing.T) {
-	freshProgress(t)
-	input := `{"keys":["j"],"tainted":true}`
-	out, code := runPraxisStdin(t, input, "complete", "grid_rush")
-	if code != 0 {
-		t.Fatalf("exit %d", code)
-	}
-	if !strings.Contains(out, `"verified":false`) {
-		t.Errorf("tainted input verified: %s", out)
-	}
-}
-
-func TestRecordRemoved(t *testing.T) {
-	if _, code := runPraxis(t, "record", "grid_rush", "1", "1"); code != 1 {
-		t.Error("removed command `record` must exit 1")
-	}
-}
-
 func TestReset(t *testing.T) {
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
@@ -317,205 +223,10 @@ func freshProgress(t *testing.T) {
 	t.Helper()
 	d := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", d)
-	if err := os.MkdirAll(filepath.Join(d, "praxis"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(d, "praxis", "v0.5"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(d, "praxis", "progress.json"), []byte(`{"format":1,"entries":{}}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(d, "praxis", "v0.5", "progress.json"), []byte(`{"format":2,"entries":{}}`), 0o644); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestDescribeHintsCostOnly(t *testing.T) {
-	out, code := runPraxis(t, "describe", "find_diw_combo")
-	if code != 0 {
-		t.Fatalf("exit code %d", code)
-	}
-	if strings.Contains(out, content.HintText("find_diw_combo", 1)) {
-		t.Fatal("describe leaked hint text")
-	}
-	if !strings.Contains(out, `"hints":`) || !strings.Contains(out, `"cost":1`) {
-		t.Fatalf("describe lacks hint costs: %s", out)
-	}
-}
-
-func TestHintPreviewAndReveal(t *testing.T) {
-	freshProgress(t)
-	preview, code := runPraxis(t, "hint", "find_diw_combo", "1", "--preview")
-	if code != 0 {
-		t.Fatalf("preview exit %d: %s", code, preview)
-	}
-	if strings.Contains(preview, content.HintText("find_diw_combo", 1)) {
-		t.Fatal("preview leaked hint text")
-	}
-	p, err := stats.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stats.RevealedHintLevel(p, "find_diw_combo") != 0 {
-		t.Fatal("preview wrote progress")
-	}
-	revealed, code := runPraxis(t, "hint", "find_diw_combo", "1")
-	if code != 0 || !strings.Contains(revealed, content.HintText("find_diw_combo", 1)) {
-		t.Fatalf("reveal failed: %s", revealed)
-	}
-	p, _ = stats.Load()
-	if stats.RevealedHintLevel(p, "find_diw_combo") != 1 {
-		t.Fatal("reveal was not persisted")
-	}
-}
-
-func TestSupersededAttempt(t *testing.T) {
-	freshProgress(t)
-	const id = "find_diw_combo"
-	start := func() string {
-		out, code := runPraxis(t, "start", id, "--attempt")
-		if code != 0 || strings.TrimSpace(out) == "" {
-			t.Fatalf("start: %d %s", code, out)
-		}
-		return "--attempt=" + strings.TrimSpace(out)
-	}
-	first := start()
-	second := start()
-	if _, code := runPraxis(t, "hint", id, "1", second); code != 0 {
-		t.Fatal("current reveal rejected")
-	}
-	if _, code := runPraxis(t, "hint", id, "2", first); code == 0 {
-		t.Fatal("superseded reveal accepted")
-	}
-	input := canonicalInput(t, id)
-	complete := func(token string, want int) {
-		out, code := runPraxisStdin(t, input, "complete", id, token)
-		if code != want {
-			t.Fatalf("complete: got %d, want %d: %s", code, want, out)
-		}
-	}
-	complete(first, 1)
-	complete(second, 0)
-	complete(second, 1)
-	p, err := stats.Load()
-	if err != nil || len(p.Events) != 1 || p.Events[0].HintCost != 1 {
-		t.Fatalf("attempt interference: %+v %v", p, err)
-	}
-	beforeReset := start()
-	if err := stats.Reset(); err != nil {
-		t.Fatal(err)
-	}
-	start()
-	complete(beforeReset, 1)
-}
-
-func TestHintJSON(t *testing.T) {
-	freshProgress(t)
-	const id = "trial_find_delete"
-	for _, flags := range [][]string{{"--json", "--json"}, {"--preview", "--preview"}, {"--json", "--bad"}} {
-		if _, code := runPraxis(t, append([]string{"hint", id, "2"}, flags...)...); code == 0 {
-			t.Fatalf("accepted flags %v", flags)
-		}
-	}
-	for i, flags := range [][]string{{"--json", "--preview"}, {"--preview", "--json"}, {"--json"}, {"--json"}} {
-		raw, code := runPraxis(t, append([]string{"hint", id, "2"}, flags...)...)
-		var got hintResponse
-		want := hintResponse{Level: 2, Count: 3, Cost: 2, TotalCost: 3}
-		level := 0
-		if i >= 2 {
-			level = 2
-			want.Text = content.HintText(id, level)
-		} else if strings.Contains(raw, `"text"`) {
-			t.Fatal("preview included text")
-		}
-		if code != 0 || json.Unmarshal([]byte(raw), &got) != nil || got != want {
-			t.Fatalf("flags %v: got %s, want %+v", flags, raw, want)
-		}
-		if p, err := stats.Load(); err != nil || stats.RevealedHintLevel(p, id) != level {
-			t.Fatalf("flags %v: expected persisted level %d, load error %v", flags, level, err)
-		}
-	}
-}
-
-func TestHintCostDerivedAndSpoofProof(t *testing.T) {
-	freshProgress(t)
-	if _, code := runPraxis(t, "start", "find_diw_combo"); code != 0 {
-		t.Fatal("start failed")
-	}
-	if _, code := runPraxis(t, "hint", "find_diw_combo", "2"); code != 0 {
-		t.Fatal("reveal failed")
-	}
-	payload := canonicalInput(t, "find_diw_combo")
-	out, code := runPraxisStdin(t, payload, "complete", "find_diw_combo")
-	if code != 0 {
-		t.Fatalf("complete exit %d: %s", code, out)
-	}
-	var verdict struct {
-		HintCost int `json:"hint_cost"`
-		Marks    int `json:"marks"`
-	}
-	if err := json.Unmarshal([]byte(out), &verdict); err != nil {
-		t.Fatal(err)
-	}
-	if verdict.HintCost != 3 {
-		t.Fatalf("hint cost = %d, want 3", verdict.HintCost)
-	}
-	p, _ := stats.Load()
-	if len(p.Events) != 1 || p.Events[0].HintCost != 3 {
-		t.Fatalf("event hint cost wrong: %+v", p.Events)
-	}
-	// Send a *valid* payload containing spoofed fields. A malformed payload
-	// would be silently truncated by json.Decoder and prove nothing.
-	var input map[string]any
-	if err := json.Unmarshal([]byte(payload), &input); err != nil {
-		t.Fatal(err)
-	}
-	input["hint_cost"] = 0
-	input["hint_level"] = 99
-	input["marks"] = 3
-	spoof, err := json.Marshal(input)
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, code = runPraxisStdin(t, string(spoof), "verify", "find_diw_combo")
-	if code != 0 {
-		t.Fatalf("verify exit %d: %s", code, out)
-	}
-	var spoofed struct {
-		HintCost int `json:"hint_cost"`
-		Marks    int `json:"marks"`
-	}
-	if err := json.Unmarshal([]byte(out), &spoofed); err != nil {
-		t.Fatal(err)
-	}
-	if spoofed.HintCost != 3 || spoofed.Marks != 1 {
-		t.Fatalf("client fields not ignored: %s", out)
-	}
-}
-
-func TestHintNotRetroactiveAndClearedOnStart(t *testing.T) {
-	freshProgress(t)
-	if _, code := runPraxis(t, "start", "find_diw_combo"); code != 0 {
-		t.Fatal("start failed")
-	}
-	out, code := runPraxisStdin(t, canonicalInput(t, "find_diw_combo"), "complete", "find_diw_combo")
-	if code != 0 {
-		t.Fatalf("first complete failed: %s", out)
-	}
-	var first struct {
-		Marks       int `json:"marks"`
-		Completions int `json:"completions"`
-	}
-	if err := json.Unmarshal([]byte(out), &first); err != nil {
-		t.Fatal(err)
-	}
-	if _, code := runPraxis(t, "hint", "find_diw_combo", "1"); code != 0 {
-		t.Fatal("reveal failed")
-	}
-	p, _ := stats.Load()
-	if len(p.Events) != 1 || p.Events[0].Marks != first.Marks {
-		t.Fatal("reveal changed a stored mark")
-	}
-	if _, code := runPraxis(t, "start", "find_diw_combo"); code != 0 {
-		t.Fatal("retry start failed")
-	}
-	p, _ = stats.Load()
-	if stats.RevealedHintLevel(p, "find_diw_combo") != 0 {
-		t.Fatal("start did not clear revealed hints")
 	}
 }

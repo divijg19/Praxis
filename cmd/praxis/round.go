@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
+	"unicode"
 
 	"github.com/divijg19/Praxis/internal/content"
 )
@@ -48,6 +50,17 @@ func roundCommand(args []string) {
 		}
 	}
 
+	if !validRound(seed, count) {
+		usage(use)
+	}
+	printRound(seed, count, jsonOutput)
+}
+
+func validRound(seed string, count int) bool {
+	return seed != "" && len(seed) <= maxRoundSeed && !strings.ContainsFunc(seed, unicode.IsControl) && count > 0 && count <= len(content.All())
+}
+
+func printRound(seed string, count int, jsonOutput bool) {
 	ids := content.RoundIDs(seed, count)
 	if !jsonOutput {
 		for _, id := range ids {
@@ -56,6 +69,7 @@ func roundCommand(args []string) {
 		return
 	}
 	type row struct {
+		Goal  string `json:"goal"`
 		ID    string `json:"id"`
 		Name  string `json:"name"`
 		Layer string `json:"layer"`
@@ -68,7 +82,7 @@ func roundCommand(args []string) {
 			fmt.Fprintln(os.Stderr, "round failed: unknown challenge:", id)
 			os.Exit(1)
 		}
-		rows = append(rows, row{ID: id, Name: d.Name, Layer: d.Layer, Tier: content.Tier(id)})
+		rows = append(rows, row{Goal: d.Goal, ID: id, Name: d.Name, Layer: d.Layer, Tier: content.Tier(id)})
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(rows); err != nil {
 		fmt.Fprintln(os.Stderr, "round failed:", err)

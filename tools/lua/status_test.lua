@@ -1,27 +1,26 @@
-local check, _, screen = ...
+local check, _, screen, D = ...
 local client = require("praxis.client")
 local system = vim.system
 local calls = 0
-vim.system = function(args, opts)
+vim.system = function(args, opts, cb)
   calls = calls + 1
-  return system(args, opts)
+  return system(args, opts, cb)
 end
-require("praxis").open()
-check("single status request", calls == 1 and screen():find("Welcome to Praxis", 1, true))
-client.start("grid_rush")
+D.open()
+check("single status request", calls == 1 and screen():find("Move to the star", 1, true))
+D.open("grid_rush")
 calls = 0
-require("praxis").open()
+D.open()
 check("single returning status request", calls == 1 and screen():find("So far:", 1, true))
 calls = 0
-require("praxis").open("grid_rush")
-check("single challenge request", calls == 1 and screen():find("Move to the star"))
+D.open("grid_rush")
+check("single challenge request", calls == 1 and vim.wo.winbar:find("Move to the star"))
 vim.system = system
-local data = client.json({ "status", "--json" })
-local json = client.json
-client.json = function()
-  return data
-end
+local data = D.status()
 data.next = nil
-require("praxis").open()
+vim.system = function(_, _, cb)
+  cb({ code = 0, signal = 0, stdout = vim.json.encode(data) })
+end
+D.open()
 check("missing destination is not completion", screen():find("invalid response"))
-client.json = json
+vim.system = system

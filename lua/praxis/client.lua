@@ -38,84 +38,41 @@ local guidance = {
 
 local malformed = "Praxis returned an invalid response. Check the binary and plugin versions."
 
-local protocol = 1
-local function request(args, input)
-  local ok, result = pcall(function()
-    return vim
-      .system(vim.list_extend({ M.bin() }, args), {
-        stdin = input,
-        env = { PRAXIS_ERRORS = "json", PRAXIS_PROTOCOL = tostring(protocol) },
-        text = true,
-      })
-      :wait(35000)
-  end)
-  if not ok then
-    return nil, "Could not launch Praxis. Check PRAXIS_BIN and PATH."
-  end
-  if result.code == 0 and result.signal == 0 then
-    return result.stdout or ""
-  end
-  local stderr = vim.trim(result.stderr or "")
-  local decoded, problem = pcall(vim.json.decode, stderr)
-  if decoded and type(problem) == "table" and type(problem.message) == "string" then
-    stderr = guidance[problem.code] or problem.message
-  end
-  if stderr == "" then
-    return nil, "Praxis did not respond. Check the installation."
-  end
-  return nil, vim.fn.strcharpart((stderr:gsub("%c+", " ")), 0, 600)
+local function count(n)
+  return type(n) == "number" and n >= 0 and n % 1 == 0
+end
+local function text(s)
+  return type(s) == "string" and s:find("%S") and not s:find("%c")
 end
 
-function M.json(args)
-  local raw, problem = request(args)
-  if not raw then
-    return nil, problem
-  end
-  local ok, data = pcall(vim.json.decode, raw)
-  if not ok or type(data) ~= "table" then
-    return nil, malformed
-  end
-  if (args[1] == "status" or args[1] == "describe" or args[1] == "start") and data.protocol ~= protocol then
-    return nil, "Incompatible Praxis versions. Update the binary and plugin together."
-  end
-  return data
+local function item(d)
+  return type(d) == "table"
+    and text(d.id)
+    and d.id:match("^[%w_]+$")
+    and text(d.name)
+    and text(d.goal)
+    and (d.layer == "Tutorial" or d.layer == "Training" or d.layer == "Trial")
 end
 
--- Reject the entire list before any row becomes actionable.
-function M.items(args)
-  local items, problem = M.json(args)
-  if not items then
-    return nil, problem
+local function lines(list)
+  if not vim.islist(list) or #list == 0 then
+    return false
   end
-  if not vim.islist(items) or #items == 0 then
-    return nil
-  end
-  local seen = {}
-  for _, item in ipairs(items) do
-    if
-      type(item) ~= "table"
-      or type(item.id) ~= "string"
-      or not item.id:match("^[%w_]+$")
-      or seen[item.id]
-      or type(item.name) ~= "string"
-      or not item.name:find("%S")
-      or item.name:find("%c")
-    then
-      return nil
+  for _, line in ipairs(list) do
+    if type(line) ~= "string" or line:find("[\r\n]") then
+      return false
     end
-    seen[item.id] = true
   end
-  return items
+  return true
+end
+local function teaching(d)
+  if d.layer == "Trial" then
+    return d.concept == "" and d.stage == "" and d.guidance == nil
+  end
+  return text(d.concept) and text(d.stage) and text(d.guidance)
 end
 
-function M.status()
-  local data, problem = M.json({ "status", "--json" })
-  if not data then
-    return nil, problem
-  end
-  local function count(n)
-    return type(n) == "number" and n >= 0 and n % 1 == 0
-  end
+local function status(data)
   for _, field in ipairs({ "catalog", "onboarding" }) do
     local values = data[field]
     if
@@ -147,11 +104,7 @@ function M.status()
     if d == vim.NIL then
       data[key] = nil
     elseif
-      type(d) ~= "table"
-      or type(d.id) ~= "string"
-      or not d.id:match("^[%w_]+$")
-      or type(d.name) ~= "string"
-      or type(d.layer) ~= "string"
+      not item(d)
       or type(d.tier) ~= "string"
       or type(d.stage) ~= "string"
       or not count(d.completions)
@@ -162,84 +115,224 @@ function M.status()
   return data
 end
 
-local function description(id, args)
-  local desc, problem = M.json(args)
-  if not desc then
-    return nil, problem
+local api = vim.api
+local function validate(req, d)
+  if type(d) ~= "table" then
+    return nil
   end
-  if desc.id ~= id or type(desc.name) ~= "string" or type(desc.content) ~= "table" or #desc.content == 0 then
+  if req.op == "home" then
+    if d.protocol ~= 2 then
+      return nil
+    end
+    return status(d)
+  elseif req.op == "begin" then
+    if
+      not item(d)
+      or d.protocol ~= 2
+      or d.id ~= req.id
+      or not text(d.attempt)
+      or not d.attempt:match("^[A-Z2-7]+$")
+      or not text(d.outcome)
+      or not lines(d.content)
+      or not teaching(d)
+      or not count(d.start_row)
+      or not count(d.start_col)
+      or not d.content[d.start_row]
+      or d.start_col >= #d.content[d.start_row]
+      or not count(d.par)
+      or d.par < 1
+    then
+      return nil
+    end
+    if d.layer ~= "Tutorial" then
+      if not vim.islist(d.hints) or #d.hints ~= (d.layer == "Trial" and 3 or 2) then
+        return nil
+      end
+      for level, hint in ipairs(d.hints) do
+        if hint.cost ~= level or hint.text ~= nil then
+          return nil
+        end
+      end
+    elseif d.hints ~= nil then
+      return nil
+    end
+    if d.verify == "cursor" and text(d.target) or d.verify == "buffer" and lines(d.result) then
+      return d
+    end
+  elseif req.op == "explore" or req.op == "mix" then
+    if not vim.islist(d) or #d == 0 or (req.count and #d ~= req.count) then
+      return nil
+    end
+    local seen = {}
+    for _, row in ipairs(d) do
+      if
+        not item(row)
+        or seen[row.id]
+        or (
+          req.op == "explore"
+          and (
+            not teaching(row)
+            or not count(row.completions)
+            or type(row.tier) ~= "string"
+            or type(row.stage) ~= "string"
+            or type(row.concept) ~= "string"
+          )
+        )
+      then
+        return nil
+      end
+      seen[row.id] = true
+    end
+    return d
+  elseif req.op == "hint" or req.op == "preview" then
+    if
+      d.level == req.level
+      and count(d.total_cost)
+      and count(d.cost)
+      and d.cost > 0
+      and ((req.op == "hint" and text(d.text)) or (req.op == "preview" and d.text == nil))
+    then
+      return d
+    end
+  else
+    if req.op == "receipt" and d.pending == true then
+      return d
+    end
+    if d.verified == false and text(d.reason) then
+      return d
+    end
+    if
+      not text(d.idea)
+      or not count(d.two_mark_limit)
+      or type(d.graduated) ~= "boolean"
+      or d.verified ~= true
+      or not count(d.keys)
+      or d.keys < 1
+      or not count(d.par)
+      or d.par < 1
+      or not count(d.marks)
+      or d.marks < 1
+      or d.marks > 3
+      or not count(d.hint_cost)
+      or not count(d.completions)
+      or d.completions < 1
+      or not count(d.practice_target)
+      or d.practice_target < 1
+      or type(d.core) ~= "table"
+      or not count(d.core.total)
+      or not count(d.core.completed)
+      or d.core.completed > d.core.total
+      or (d.next ~= vim.NIL and (not item(d.next) or not count(d.next.completions)))
+    then
+      return nil
+    end
+    if d.next == vim.NIL then
+      d.next = nil
+    end
+    return d
+  end
+end
+
+local function decode(req, result)
+  if result.code == 0 and result.signal == 0 then
+    local ok, data = pcall(function()
+      return validate(req, vim.json.decode(result.stdout))
+    end)
+    if ok and data then
+      return data
+    end
     return nil, malformed
   end
-  return desc
+  local ok, e = pcall(vim.json.decode, result.stderr or "")
+  if ok and type(e) == "table" and type(e.message) == "string" then
+    return nil, guidance[e.code] or vim.fn.strcharpart(e.message:gsub("%c+", " "), 0, 480)
+  end
+  return nil, "Praxis did not respond. Check the installation."
 end
 
-function M.describe(id)
-  return description(id, { "describe", id })
+-- One generation per owning buffer. Never apply a stale response to another
+-- window, even when that window happens to contain the same exercise.
+function M.request(req, done)
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local generation = (vim.b[buf].praxis_generation or 0) + 1
+  vim.b[buf].praxis_generation = generation
+  vim.b[buf].praxis_busy = true
+  req.protocol = 2
+  local function finish(result)
+    vim.schedule(function()
+      if not api.nvim_buf_is_valid(buf) or vim.b[buf].praxis_generation ~= generation then
+        return
+      end
+      vim.b[buf].praxis_busy = false
+      local function deliver()
+        if
+          api.nvim_get_current_buf() == buf
+          and api.nvim_get_current_win() == win
+          and vim.b[buf].praxis_generation == generation
+        then
+          done(decode(req, result))
+          return true
+        end
+      end
+      if not deliver() and api.nvim_win_is_valid(win) and api.nvim_win_get_buf(win) == buf then
+        api.nvim_create_autocmd("WinEnter", {
+          buffer = buf,
+          callback = function()
+            vim.schedule(deliver)
+            return true
+          end,
+        })
+      end
+    end)
+  end
+  local ok = pcall(
+    vim.system,
+    { M.bin(), "editor" },
+    { stdin = vim.json.encode(req), text = true, timeout = 35000 },
+    finish
+  )
+  if not ok then
+    finish({
+      code = 1,
+      stderr = vim.json.encode({
+        message = "Could not launch Praxis. Check PRAXIS_BIN and PATH.",
+      }),
+    })
+  end
 end
 
-function M.begin(id)
-  local desc, problem = description(id, { "start", id, "--json" })
-  if desc and (type(desc.attempt) ~= "string" or not desc.attempt:match("^[A-Z2-7]+$")) then
-    return nil, malformed
+function M.load(req, back, done)
+  local ui = require("praxis.ui")
+  local label = back and "[q] Back" or require("praxis.navigation").exit_label()
+  local leave = back or require("praxis.navigation").return_to_previous
+  local paused = req.op == "begin" and ui.size().small
+  local opts = ui.card("Praxis", function(add)
+    add(paused and "[Enter] Open exercise" or "Opening…", "Muted")
+    add(label)
+  end, leave)
+  local function start()
+    M.request(req, function(data, problem)
+      if not data then
+        ui.recovery(
+          req.op == "home" and "Praxis couldn't read your progress." or "Could not open practice.",
+          { problem, "", label },
+          leave
+        )
+        return
+      end
+      done(data)
+    end)
   end
-  return desc, problem
-end
-
--- Preview a hint (cost only) or reveal it. Reveal persists the rung in progress.
-function M.hint(id, level, preview, attempt)
-  local args = { "hint", id, tostring(level), "--json" }
-  if attempt and not preview then
-    table.insert(args, "--attempt=" .. attempt)
+  if paused then
+    vim.keymap.set("n", "<CR>", function()
+      if not ui.size().small and not vim.b.praxis_busy then
+        paused = false
+        start()
+      end
+    end, opts)
+  else
+    start()
   end
-  if preview then
-    table.insert(args, "--preview")
-  end
-  return M.json(args)
-end
-
--- Byte-exact buffer comparison shared by the product validator and replay.
-
--- Fetch an internal solution trace. Requires PRAXIS_DEV=1 in the environment.
-function M.trace(id)
-  local tr = M.json({ "trace", id })
-  if not tr then
-    return nil
-  end
-  if type(tr.keys) ~= "string" or tr.keys == "" then
-    return nil
-  end
-  if type(tr.start_row) ~= "number" or type(tr.start_col) ~= "number" then
-    return nil
-  end
-  return tr
-end
-
--- Run a praxis subcommand capturing stdout. Returns nil on a non-zero exit so
--- callers can show recovery instead of interpreting an error as data.
-function M.systemlist(args)
-  local out, problem = request(args)
-  if not out then
-    return nil, { problem }
-  end
-  if out == "" then
-    return {}
-  end
-  return vim.split((out:gsub("\n$", "")), "\n", { plain = true })
-end
-
--- Send a JSON payload to a praxis subcommand and return stdout, or nil on
--- non-zero exit. Used by the verification-based completion path.
-function M.send(args, payload)
-  return request(args, vim.fn.json_encode(payload))
-end
-
-function M.start(id)
-  local out, problem = request({ "start", id, "--attempt" })
-  local token = out and vim.trim(out):match("^[A-Z2-7]+$")
-  if not token then
-    return nil, problem or malformed
-  end
-  return token
 end
 
 return M

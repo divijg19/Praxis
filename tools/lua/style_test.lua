@@ -1,6 +1,10 @@
 local check = ...
 local ui = require("praxis.ui")
-local buf = ui.show("Praxis", { "Practice", "[q] Back", "[x] Done" }, false)
+local buf = ui.show("Praxis", function(add)
+  add("Practice", "Title")
+  add("[q] Back")
+  add("[x] Done")
+end, false)
 local ns = vim.api.nvim_get_namespaces()
 local marks = vim.api.nvim_buf_get_extmarks(buf, ns.praxis_style, 0, -1, { details = true })
 check("title", marks[1][4].hl_group == "PraxisTitle")

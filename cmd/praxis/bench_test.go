@@ -1,10 +1,11 @@
 package main
 
 import (
-	"github.com/divijg19/Praxis/internal/content"
-	"github.com/divijg19/Praxis/internal/stats"
 	"os/exec"
 	"testing"
+
+	"github.com/divijg19/Praxis/internal/content"
+	"github.com/divijg19/Praxis/internal/stats"
 )
 
 func BenchmarkCatalogValidation(b *testing.B) {
@@ -34,6 +35,7 @@ func BenchmarkHistory(b *testing.B) {
 			b.Setenv("XDG_DATA_HOME", b.TempDir())
 			if err := stats.Mutate(func(p *stats.Progress) error {
 				for range size.n {
+					stats.StartInteractive(p, "grid_rush")
 					if _, _, err := stats.Complete(p, stats.Event{ID: "grid_rush", Verified: true, Keys: 7, Par: 7}); err != nil {
 						return err
 					}

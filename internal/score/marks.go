@@ -12,12 +12,11 @@ func Marks(keys, par, hintCost int) int {
 	if effective <= par {
 		return 3
 	}
-	margin := par / 2
-	if margin < 2 {
-		margin = 2
-	}
-	if effective <= par+margin {
+	if effective <= TwoMarkLimit(par) {
 		return 2
 	}
 	return 1
 }
+
+// TwoMarkLimit includes the margin for a slightly longer solution.
+func TwoMarkLimit(par int) int { return par + max(2, par/2) }
