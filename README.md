@@ -77,9 +77,12 @@ The goal and controls stay outside the exercise. Press `<leader>?` for guidance 
 
 ## Verify
 
-Install the pinned tools with `bash tools/install-tools.sh` (Go 1.27.5+, Linux amd64), then run:
+Install the pinned tools with `bash tools/install-tools.sh` (Go 1.27.5+, Linux amd64). Go tools install to `$(go env GOPATH)/bin`; prebuilt tools install to `$HOME/.local/bin`.
+
+Put both on `PATH`, with `$HOME/.local/bin` first, then run:
 
 ```bash
+export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
 go run ./tools/verify
 ```
 

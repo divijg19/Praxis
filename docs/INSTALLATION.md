@@ -32,7 +32,7 @@ An existing installation opens a management menu instead: check for updates, cha
 ### Unattended and lifecycle options
 
 ```bash
-sh install.sh --both --yes --version v0.5.0
+sh install.sh --both --yes --version vX.Y.Z
 sh install.sh --standalone --yes --bin-dir "$HOME/.local/bin"
 sh install.sh --plugin --yes
 sh install.sh --engine-only --yes
@@ -135,7 +135,7 @@ praxis doctor
 praxis play
 ```
 
-`praxis doctor` checks executable identity, Neovim availability, progress access and terminal status. It may create the progress directory and removes its temporary write probe. For source-based plugin use, add the checkout root to `runtimepath` or a plugin manager spec. XMake is optional; `xmake` builds the same binary and `xmake install-tools` installs pinned development tools.
+`praxis doctor` checks executable identity, Neovim availability, progress access and terminal status. It may create the progress directory and removes its temporary write probe. For source-based plugin use, add the checkout root to `runtimepath` or a plugin manager spec. XMake is optional; `xmake` builds the same binary and `xmake install-tools` installs pinned development tools. Go tools install to `$(go env GOPATH)/bin`; prebuilt tools install to `$HOME/.local/bin`. Put both on `PATH`, with `$HOME/.local/bin` first, before verification.
 
 ## Upgrade, repair and removal
 

@@ -1,6 +1,15 @@
 # Testing
 
-Install pinned tools with `bash tools/install-tools.sh`, then run `go run ./tools/verify` from the repository root. The full gate includes formatting, build, lint, Go tests, native package startup, Lua integration, attached UI, terminal hosts, replay, the learner journey and installer behavior.
+Install pinned tools with `bash tools/install-tools.sh`. Go tools install to `$(go env GOPATH)/bin`; prebuilt tools install to `$HOME/.local/bin`. Expose both, with `$HOME/.local/bin` first, then run from the repository root:
+
+```bash
+export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
+go run ./tools/verify
+```
+
+If the installer warns about legacy prebuilt tools in `GOPATH/bin`, remove those files after confirming another installer does not manage them.
+
+The full gate includes formatting, build, lint, Go tests, native package startup, Lua integration, attached UI, terminal hosts, replay, the learner journey and installer behavior.
 
 ## Focused checks
 
