@@ -57,11 +57,18 @@ jobs:
           neovim: true
           version: stable
 
+      - name: Expose tool directories
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: Cache pinned quality tools
         id: tools-cache
         uses: actions/cache@v6
         with:
-          path: ~/go/bin
+          path: |
+            ~/go/bin
+            ~/.local/bin
           key: ${{ runner.os }}-praxis-tools-${{ hashFiles('tools/install-tools.sh') }}
 
       - name: Install pinned quality tools
@@ -70,8 +77,11 @@ jobs:
 
       - name: Report tool versions
         run: |
-          gopath_bin="$(go env GOPATH)/bin"
-          export PATH="$gopath_bin:$PATH"
+          test "$(command -v golangci-lint)" = "$(go env GOPATH)/bin/golangci-lint"
+          test "$(command -v actionlint)" = "$(go env GOPATH)/bin/actionlint"
+          for tool in stylua shellcheck shfmt xmake; do
+            test "$(command -v "$tool")" = "$HOME/.local/bin/$tool"
+          done
           go version
           nvim --version | sed -n '1p'
           golangci-lint version
@@ -83,8 +93,6 @@ jobs:
 
       - name: Check XMake build and cleanup
         run: |
-          gopath_bin="$(go env GOPATH)/bin"
-          export PATH="$gopath_bin:$PATH"
           xmake
           ./praxis help
           xmake clean
@@ -94,7 +102,4 @@ jobs:
         run: bash tools/package.sh v0.0.0 "$RUNNER_TEMP/package" --layout-only
 
       - name: Certify repository
-        run: |
-          gopath_bin="$(go env GOPATH)/bin"
-          export PATH="$gopath_bin:$PATH"
-          go run ./tools/verify
+        run: go run ./tools/verify

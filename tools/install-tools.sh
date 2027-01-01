@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the pinned Linux amd64 quality tools into GOPATH/bin.
+# Install pinned Go tools into GOPATH/bin and prebuilt tools into ~/.local/bin.
 set -euo pipefail
 
 [[ $(uname -s)/$(uname -m) == Linux/x86_64 ]] || {
@@ -12,8 +12,9 @@ for tool in go curl sha256sum tar unzip install mktemp; do
     }
 done
 
-dest=$(go env GOPATH)/bin
-mkdir -p "$dest"
+go_dest="$(go env GOPATH)/bin"
+prebuilt_dest="$HOME/.local/bin"
+mkdir -p "$go_dest" "$prebuilt_dest"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -23,8 +24,8 @@ fetch() {
     printf '%s  %s\n' "$digest" "$work/$output" | sha256sum -c - >/dev/null
 }
 
-GOBIN="$dest" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
-GOBIN="$dest" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+GOBIN="$go_dest" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+GOBIN="$go_dest" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 fetch https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip \
     0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849 stylua.zip
@@ -38,15 +39,23 @@ fetch https://github.com/xmake-io/xmake/releases/download/v3.1.3/xmake-bundle-v3
 mkdir -p "$work/stylua" "$work/shellcheck"
 unzip -q "$work/stylua.zip" stylua -d "$work/stylua"
 tar -xzf "$work/shellcheck.tar.gz" -C "$work/shellcheck"
-install -m 0755 "$work/stylua/stylua" "$dest/stylua"
-install -m 0755 "$work/shellcheck/shellcheck-v0.12.0/shellcheck" "$dest/shellcheck"
-install -m 0755 "$work/shfmt" "$dest/shfmt"
-install -m 0755 "$work/xmake" "$dest/xmake"
+install -m 0755 "$work/stylua/stylua" "$prebuilt_dest/stylua"
+install -m 0755 "$work/shellcheck/shellcheck-v0.12.0/shellcheck" "$prebuilt_dest/shellcheck"
+install -m 0755 "$work/shfmt" "$prebuilt_dest/shfmt"
+install -m 0755 "$work/xmake" "$prebuilt_dest/xmake"
 
-printf 'Installed tools in %s\n' "$dest"
-stylua --version
-shellcheck --version | sed -n '2p'
-shfmt --version
-golangci-lint version
-actionlint -version | sed -n '1p'
-xmake --version | sed -n '1p'
+for tool in stylua shellcheck shfmt xmake; do
+    if [[ -e "$go_dest/$tool" ]]; then
+        printf 'Warning: legacy prebuilt tool remains at %s/%s; remove it if it is not managed elsewhere\n' \
+            "$go_dest" "$tool" >&2
+    fi
+done
+
+printf 'Installed Go tools in %s\n' "$go_dest"
+printf 'Installed prebuilt tools in %s\n' "$prebuilt_dest"
+"$prebuilt_dest/stylua" --version
+"$prebuilt_dest/shellcheck" --version | sed -n '2p'
+"$prebuilt_dest/shfmt" --version
+"$go_dest/golangci-lint" version
+"$go_dest/actionlint" -version | sed -n '1p'
+"$prebuilt_dest/xmake" --version | sed -n '1p'

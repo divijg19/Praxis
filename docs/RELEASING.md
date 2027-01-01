@@ -42,7 +42,8 @@ No Actions artifact upload is used; the draft GitHub Release is the single hando
 Confirm the tag points at the merge SHA, both `main` and the release branch agree, and the release is public and latest:
 
 ```bash
-gh release view vX.Y.Z --json isDraft,isLatest,tagName,assets
+gh release view vX.Y.Z --json isDraft,tagName,assets
+gh api repos/divijg19/Praxis/releases/latest --jq .tag_name
 gh attestation verify praxis-vX.Y.Z-linux-amd64.tar.gz --repo divijg19/Praxis
 ```
 
